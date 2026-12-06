@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import {
   ClipboardCheck,
   BookOpen,
@@ -15,6 +15,10 @@ import {
   RefreshCw,
   Search,
 } from 'lucide-react';
+import { shortcutIndex } from '../../utils/studyShortcuts';
+import QuestionEditor from './QuestionEditor';
+import ExamHistory from './ExamHistory';
+import { readSession, writeSession, questionSignature, examRecord, appendHistory } from '../../utils/studyProgress';
 import ExamConfigPopover from './ExamConfigPopover';
 
 const OPTION_LABELS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I'];
@@ -39,6 +43,12 @@ function formatDuration(seconds) {
 }
 
 export default function StudyWorkspace({ project, onSaveProject }) {
+  const [showEditor, setShowEditor] = useState(false);
+  const [progressMessage, setProgressMessage] = useState('');
+  const [ready, setReady] = useState(false);
+  const submitting = useRef(false);
+  const sessionMeta = useRef({ id: crypto.randomUUID(), startedAt: Date.now() });
+  const signature = useMemo(() => questionSignature(project), [project.config, project.questions, project.questionRevision]);
   const [mode, setMode] = useState('mock');
   const [showConfigPopover, setShowConfigPopover] = useState(false);
 
@@ -59,6 +69,8 @@ export default function StudyWorkspace({ project, onSaveProject }) {
   const startNewSession = useCallback(
     (targetProject = project) => {
       if (!targetProject) return;
+      sessionMeta.current = { id: crypto.randomUUID(), startedAt: Date.now() };
+      setProgressMessage('已開始新的測驗。');
       const qs = buildSessionQuestions(targetProject);
       setSessionQuestions(qs);
       setCurrentIndex(0);
@@ -73,24 +85,45 @@ export default function StudyWorkspace({ project, onSaveProject }) {
     [project]
   );
 
+  const confirmRestart = () => !submitting.current && (isSubmitted || Object.keys(answers).length === 0 || confirm('此操作會清除目前答案並開始新測驗，確定繼續？'));
+  const restartSession = (nextMode = mode) => {
+    if (!confirmRestart()) return;
+    setMode(nextMode);startNewSession(project);
+  };
+
   useEffect(() => {
-    if (project) {
-      startNewSession(project);
-      setWrongPracticeAnswers({});
-    }
-  }, [project?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+    setReady(false);
+    try {
+      const saved = readSession(project);
+      if (saved) {
+        sessionMeta.current = { id:saved.id, startedAt:saved.startedAt };
+        setMode(saved.mode);setSessionQuestions(saved.questions);setCurrentIndex(saved.currentIndex);
+        setAnswers(saved.answers);setStarredIds(saved.starredIds);setIsSubmitted(saved.isSubmitted);
+        setElapsedSeconds(saved.elapsedSeconds);setOnlyWrongFilter(true);
+        setProgressMessage(saved.isSubmitted ? '已恢復上次交卷結果。' : '已恢復上次未完成的作答，離開期間不計時。');
+      } else { startNewSession(project); }
+    } catch { startNewSession(project);setProgressMessage('無法讀取續答資料，已建立新測驗。'); }
+    setWrongPracticeAnswers({});setReady(true);
+  }, [project.id, signature]);
+
+  useEffect(() => {
+    if (!ready || !sessionQuestions.length) return;
+    try {
+      writeSession(project, {...sessionMeta.current, mode, questionIds:sessionQuestions.map(q=>q.id), currentIndex, answers, starredIds, isSubmitted, elapsedSeconds});
+    } catch { setProgressMessage('無法儲存續答，請勿關閉此頁，並檢查瀏覽器儲存空間。'); }
+  }, [ready, mode, sessionQuestions, currentIndex, answers, starredIds, isSubmitted, elapsedSeconds]);
 
   useEffect(() => {
     setNavPage(Math.floor(currentIndex / NAV_PAGE_SIZE));
   }, [currentIndex]);
 
   useEffect(() => {
-    if (mode !== 'mock' || isSubmitted || sessionQuestions.length === 0) return;
+    if (mode !== 'mock' || showEditor || isSubmitted || sessionQuestions.length === 0) return;
     const timer = setInterval(() => {
       setElapsedSeconds((prev) => prev + 1);
     }, 1000);
     return () => clearInterval(timer);
-  }, [mode, isSubmitted, sessionQuestions.length]);
+  }, [mode, showEditor, isSubmitted, sessionQuestions.length]);
 
   const currentQuestion = sessionQuestions[currentIndex] || null;
 
@@ -128,6 +161,7 @@ export default function StudyWorkspace({ project, onSaveProject }) {
 
   const handleSelectOption = (optionIdx) => {
     if (!currentQuestion) return;
+    if (submitting.current) return;
     if (mode === 'mock' && isSubmitted) return;
     if (mode === 'practice' && answers[currentQuestion.id] !== undefined) return;
 
@@ -153,16 +187,15 @@ export default function StudyWorkspace({ project, onSaveProject }) {
 
   useEffect(() => {
     const handleKeyDown = (e) => {
-      if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+      if (submitting.current || showEditor || showConfigPopover || e.target.isContentEditable || e.ctrlKey || e.metaKey || e.altKey || ['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName)) return;
       if (mode === 'wrong') return;
       if (mode === 'mock' && isSubmitted) return;
       if (!currentQuestion) return;
 
-      const key = e.key.toUpperCase();
-      const keyMap = { '1': 0, A: 0, O: 0, '2': 1, B: 1, X: 1, '3': 2, C: 2, '4': 3, D: 3 };
-      if (key in keyMap && keyMap[key] < currentQuestion.options.length) {
+      const optionIndex = shortcutIndex(e.key, currentQuestion.options);
+      if (optionIndex !== null) {
         e.preventDefault();
-        handleSelectOption(keyMap[key]);
+        handleSelectOption(optionIndex);
       } else if (e.key === 'ArrowRight') {
         e.preventDefault();
         setCurrentIndex((prev) => Math.min(sessionQuestions.length - 1, prev + 1));
@@ -175,18 +208,24 @@ export default function StudyWorkspace({ project, onSaveProject }) {
     return () => window.removeEventListener('keydown', handleKeyDown);
   });
 
-  const handleSubmitMockExam = () => {
-    const wrongIds = [];
-    sessionQuestions.forEach((q) => {
-      if (answers[q.id] !== q.answerIndex) {
-        wrongIds.push(q.id);
+  const handleSubmitMockExam = async () => {
+    if (submitting.current || isSubmitted || !sessionQuestions.length) return;
+    const remaining = sessionQuestions.filter(q => answers[q.id] === undefined).length;
+    if (remaining && !confirm(`還有 ${remaining} 題未作答，未答題將計為錯誤。確定交卷？`)) return;
+    submitting.current = true;
+    try {
+      if ((project.examHistory || []).some(r => r.id === sessionMeta.current.id)) {
+        setIsSubmitted(true);setProgressMessage('此份測驗已交卷，已恢復結果。');return;
       }
-    });
-    if (wrongIds.length > 0) {
-      recordWrongQuestions(wrongIds);
-    }
-    setIsSubmitted(true);
-    setOnlyWrongFilter(wrongIds.length > 0);
+      const wrongIds = sessionQuestions.filter(q => answers[q.id] !== q.answerIndex).map(q=>q.id);
+      const wrongCounts = {...project.wrongCounts};
+      wrongIds.forEach(id => { wrongCounts[id] = (wrongCounts[id] || 0) + 1; });
+      const record = examRecord(project, sessionQuestions, answers, sessionMeta.current, elapsedSeconds);
+      await onSaveProject({...project, wrongQuestionIds:[...new Set([...(project.wrongQuestionIds || []),...wrongIds])], wrongCounts, lastExamSummary:record, examHistory:appendHistory(project.examHistory,record)});
+      setIsSubmitted(true);setOnlyWrongFilter(wrongIds.length > 0);
+      setProgressMessage('成績已儲存至本機歷史紀錄。');
+    } catch { setProgressMessage('交卷儲存失敗，答案仍保留，請重試交卷。'); }
+    finally { submitting.current = false; }
   };
 
   const examResult = useMemo(() => {
@@ -206,7 +245,7 @@ export default function StudyWorkspace({ project, onSaveProject }) {
 
     const total = sessionQuestions.length;
     const score = Math.round((correctCount / total) * 100);
-    const passed = score >= (project?.config?.passingScore || 60);
+    const passed = correctCount * 100 >= (project?.config?.passingScore || 60) * total;
     return {
       score,
       correctCount,
@@ -235,13 +274,18 @@ export default function StudyWorkspace({ project, onSaveProject }) {
 
   return (
     <div className="mx-auto w-full max-w-5xl px-4 py-6 sm:px-6">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <p role="status" className="text-xs text-slateink dark:text-zinc-400">{progressMessage}</p>
+        <button type="button" onClick={()=>setShowEditor(true)} className="rounded-lg border border-zinc-300 px-3 py-2 text-xs dark:border-zinc-700">校正題庫</button>
+      </div>
+      <ExamHistory history={project.examHistory} />
+      {showEditor && <QuestionEditor project={project} onSaveProject={onSaveProject} onClose={()=>setShowEditor(false)} />}
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-zinc-200 pb-4 dark:border-zinc-800">
         <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-zinc-200 bg-zinc-100/80 p-1 dark:border-zinc-800 dark:bg-zinc-900">
           <button
             type="button"
             onClick={() => {
-              setMode('mock');
-              startNewSession(project);
+              restartSession('mock');
             }}
             className={`flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-medium transition ${
               mode === 'mock'
@@ -256,8 +300,7 @@ export default function StudyWorkspace({ project, onSaveProject }) {
           <button
             type="button"
             onClick={() => {
-              setMode('practice');
-              startNewSession(project);
+              restartSession('practice');
             }}
             className={`flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-medium transition ${
               mode === 'practice'
@@ -305,10 +348,12 @@ export default function StudyWorkspace({ project, onSaveProject }) {
           {showConfigPopover && (
             <ExamConfigPopover
               project={project}
-              onUpdateConfig={(newConfig) => {
-                const updated = { ...project, config: newConfig };
-                onSaveProject(updated);
-                startNewSession(updated);
+              onUpdateConfig={async (newConfig) => {
+                if (newConfig.questionCount === project.config.questionCount && newConfig.passingScore === project.config.passingScore && newConfig.shuffle === project.config.shuffle) return true;
+                if (!confirmRestart()) return false;
+                submitting.current = true;
+                try { await onSaveProject({ ...project, config:newConfig }); return true; }
+                finally { submitting.current = false; }
               }}
               onClose={() => setShowConfigPopover(false)}
             />
@@ -356,7 +401,7 @@ export default function StudyWorkspace({ project, onSaveProject }) {
 
                 <button
                   type="button"
-                  onClick={() => startNewSession(project)}
+                  onClick={() => restartSession()}
                   className="inline-flex items-center gap-1.5 rounded-lg bg-charcoal px-4 py-2 text-xs font-medium text-white transition hover:bg-zinc-800 dark:bg-gold dark:text-charcoal dark:hover:bg-gold-hover"
                 >
                   <RefreshCw className="h-3.5 w-3.5" />
@@ -613,7 +658,7 @@ export default function StudyWorkspace({ project, onSaveProject }) {
                 ) : (
                   <button
                     type="button"
-                    onClick={() => startNewSession(project)}
+                    onClick={() => restartSession()}
                     className="inline-flex items-center gap-1.5 rounded-lg bg-gold px-4 py-2 text-xs font-bold text-charcoal transition hover:bg-gold-hover"
                   >
                     <RefreshCw className="h-3.5 w-3.5" />

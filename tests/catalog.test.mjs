@@ -1,0 +1,22 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { CATALOG_MODULES, MODULE_DETAILS, searchModules } from '../src/registry/moduleCatalog.js';
+const ids = results => results.map(m=>m.id);
+test('catalog lists implemented workspace tools only and every tool has a description',()=>{
+ assert.equal(CATALOG_MODULES.length,7);assert.ok(CATALOG_MODULES.every(m=>m.surface==='workspace' && m.status==='implemented' && MODULE_DETAILS[m.id]?.description));assert.ok(!ids(searchModules()).includes('help-center'));
+});
+test('search normalizes whitespace, case and full-width characters',()=>{
+ assert.deepEqual(ids(searchModules('  ＰＲＯＭＰＴ   ')),['ai-question-bank','g20-prompt']);
+ assert.deepEqual(ids(searchModules('g18')),['g18-converter']);
+ assert.deepEqual(ids(searchModules('PDF')),['study']);
+});
+test('category and multiword queries intersect, without changing registry order',()=>{
+ assert.deepEqual(ids(searchModules('','engineering')),['engineering-legacy','g18-converter','g19-calculator']);
+ assert.deepEqual(ids(searchModules('AI prompt','ai-productivity')),['ai-question-bank','g20-prompt']);
+ assert.deepEqual(searchModules('PDF','engineering'),[]);
+});
+test('empty categories and unmatched or special-character queries return safe empty results',()=>{
+ for (const category of ['administration','documents','unknown']) assert.deepEqual(searchModules('',category),[]);
+ for (const query of ['[.*]','<script>','not-an-existing-tool']) assert.deepEqual(searchModules(query),[]);
+ assert.equal(searchModules('   ').length,7);
+});

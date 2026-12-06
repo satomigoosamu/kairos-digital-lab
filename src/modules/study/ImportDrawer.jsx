@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect, useId } from 'react';
 import {
   X,
   Upload,
@@ -9,7 +9,6 @@ import {
   SlidersHorizontal,
   CheckCircle2,
   AlertCircle,
-  AlertTriangle,
   Shuffle,
   ListOrdered,
   Eye,
@@ -29,6 +28,7 @@ export default function ImportDrawer({ isOpen, onClose, onCreateProject }) {
   const [rawText, setRawText] = useState('');
   const [parsedQuestions, setParsedQuestions] = useState([]);
   const [missingNumbers, setMissingNumbers] = useState([]);
+  const [importBlocked, setImportBlocked] = useState(false);
   const [isParsing, setIsParsing] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
@@ -38,6 +38,23 @@ export default function ImportDrawer({ isOpen, onClose, onCreateProject }) {
   const [shuffle, setShuffle] = useState(true);
 
   const fileInputRef = useRef(null);
+  const parseLock = useRef(false);
+
+  const dialogRef = useRef(null);
+  const titleId = useId();
+  useEffect(() => {
+    if (!isOpen) return;
+    const dialog = dialogRef.current;
+    const opener = document.activeElement;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    dialog.showModal();
+    return () => {
+      dialog.close();
+      document.body.style.overflow = previousOverflow;
+      if (opener instanceof HTMLElement && opener.isConnected) opener.focus({preventScroll:true});
+    };
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
@@ -46,14 +63,25 @@ export default function ImportDrawer({ isOpen, onClose, onCreateProject }) {
     setRawText('');
     setParsedQuestions([]);
     setMissingNumbers([]);
+    setImportBlocked(false);
     setErrorMsg('');
     setQuestionCount(0);
     setPassingScore(80);
     setShuffle(true);
   };
 
+  const containTabFocus = (event) => {
+    if (event.key !== 'Tab') return;
+    const controls = [...event.currentTarget.querySelectorAll('button:not([disabled]), input:not([disabled]):not([type="hidden"]), textarea:not([disabled]), select:not([disabled]), a[href], [tabindex="0"]')]
+      .filter(element => element.getClientRects().length && !element.closest('[hidden]'));
+    const first = controls[0], last = controls.at(-1);
+    if (!first) { event.preventDefault(); event.currentTarget.focus(); return; }
+    if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+    else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+  };
+
   const handleClose = () => {
-    if (isSaving || isParsing) return;
+    if (isSaving || isParsing || parseLock.current) return;
     resetState();
     onClose();
   };
@@ -62,13 +90,15 @@ export default function ImportDrawer({ isOpen, onClose, onCreateProject }) {
     const questions = Array.isArray(resultObj) ? resultObj : resultObj.questions;
     const missing = Array.isArray(resultObj) ? [] : (resultObj.missingNumbers || []);
 
+    const blocked = !Array.isArray(resultObj) && Boolean(resultObj.blocked);
+    setImportBlocked(blocked);
     if (!questions || questions.length === 0) {
-      setErrorMsg('未能識別出題目格式。請確認包含題號（如 1. 或 17）與選項（(1)(2)(3)(4)、(A)(B)(C)(D) 或是非題 O / X），或改用 JSON 匯入。');
+      setErrorMsg(['未能識別可靠的題目。請提供明確答案（例如 答案: B），或改用 JSON 匯入。', ...(resultObj.warnings || [])].join(' '));
       setParsedQuestions([]);
-      setMissingNumbers([]);
+      setMissingNumbers(missing);
       return;
     }
-    setErrorMsg(Array.isArray(resultObj) ? '' : (resultObj.warnings || []).join(' '));
+    setErrorMsg(Array.isArray(resultObj) ? '' : [...(resultObj.warnings || []), ...(blocked ? ['有未確認的缺號、答案或版面異常，已阻擋建立工作區。請修正來源後重新解析。'] : [])].join(' '));
     setParsedQuestions(questions);
     setMissingNumbers(missing);
     setQuestionCount(Math.min(20, questions.length));
@@ -78,7 +108,9 @@ export default function ImportDrawer({ isOpen, onClose, onCreateProject }) {
   };
 
   const handleFileUpload = async (file) => {
-    if (!file) return;
+    if (!file || parseLock.current || isSaving) return;
+    parseLock.current = true;
+    setImportBlocked(false);
     setErrorMsg('');
     setIsParsing(true);
     setParsedQuestions([]);
@@ -92,14 +124,15 @@ export default function ImportDrawer({ isOpen, onClose, onCreateProject }) {
         const text = await file.text();
         const questions = parseQuestionsFromJson(text);
         applyParsedResult(questions, file.name);
-      } else {
+      } else if (ext === 'txt') {
         const text = await file.text();
         const result = parseQuestionsWithDiagnostics(text);
         applyParsedResult(result, file.name);
-      }
+      } else { throw new Error('僅支援 PDF、JSON、TXT 檔案。'); }
     } catch (err) {
       setErrorMsg(`檔案解析失敗：${err.message || '請確認檔案未加密且格式正確'}`);
     } finally {
+      parseLock.current = false;
       setIsParsing(false);
     }
   };
@@ -110,7 +143,17 @@ export default function ImportDrawer({ isOpen, onClose, onCreateProject }) {
     if (file) handleFileUpload(file);
   };
 
+  const invalidatePreview = () => {
+    setParsedQuestions([]); setMissingNumbers([]); setImportBlocked(false); setQuestionCount(0); setErrorMsg('');
+  };
+  const selectSource = (source) => {
+    if (parseLock.current || isSaving || source === sourceTab) return;
+    setSourceTab(source); invalidatePreview();
+  };
+
   const handleParseManualText = () => {
+    if (parseLock.current || isSaving) return;
+    setImportBlocked(false);
     setErrorMsg('');
     setParsedQuestions([]);
     setMissingNumbers([]);
@@ -138,8 +181,8 @@ export default function ImportDrawer({ isOpen, onClose, onCreateProject }) {
   };
 
   const handleConfirmCreate = async () => {
-    if (parsedQuestions.length === 0 || isSaving || isParsing) return;
-    const safeCount = Math.min(Math.max(1, Number(questionCount) || parsedQuestions.length), parsedQuestions.length);
+    if (parsedQuestions.length === 0 || importBlocked || isSaving || isParsing || parseLock.current) return;
+    const safeCount = Math.min(Math.max(1, Math.trunc(Number(questionCount)) || parsedQuestions.length), parsedQuestions.length);
     const safePass = Math.min(Math.max(1, Number(passingScore) || 60), 100);
 
     setIsSaving(true);
@@ -169,17 +212,25 @@ export default function ImportDrawer({ isOpen, onClose, onCreateProject }) {
   const pointsPerQuestion = effectiveCount > 0 ? (100 / effectiveCount).toFixed(2) : '0.00';
   const requiredCorrect = effectiveCount > 0 ? Math.ceil((passingScore / 100) * effectiveCount) : 0;
 
+  const countPresets = Array.from(
+    new Set([10, 20, 30, 50, 100, parsedQuestions.length].filter((n) => n >= 1 && n <= parsedQuestions.length))
+  ).sort((a, b) => a - b);
+
   return (
-    <div className="fixed inset-0 z-50 flex justify-end bg-black/50 backdrop-blur-[2px]">
+    <dialog ref={dialogRef} onKeyDown={containTabFocus} aria-labelledby={titleId} aria-busy={isParsing || isSaving} onCancel={event => { event.preventDefault(); handleClose(); }} className="fixed inset-0 m-0 h-[100dvh] max-h-none w-full max-w-none border-0 bg-transparent p-0 text-charcoal backdrop:bg-black/50 backdrop:backdrop-blur-[2px] dark:text-zinc-100">
+      <div className="flex h-full justify-end">
       <div className="relative flex h-full w-full max-w-xl flex-col border-l border-zinc-200 bg-paper shadow-2xl dark:border-zinc-800 dark:bg-obsidian">
         <div className="flex items-center justify-between border-b border-zinc-200 px-6 py-4 dark:border-zinc-800">
           <div>
             <span className="font-mono text-xs uppercase tracking-wider text-gold">NEW EXAM WORKSPACE</span>
-            <h2 className="text-lg font-semibold tracking-tight text-charcoal dark:text-zinc-100">
+            <h2 id={titleId} className="text-lg font-semibold tracking-tight text-charcoal dark:text-zinc-100">
               匯入題庫與考前參數設定
             </h2>
           </div>
           <button
+            type="button"
+            autoFocus
+            disabled={isSaving || isParsing}
             onClick={handleClose}
             className="rounded-lg p-1.5 text-zinc-500 transition hover:bg-zinc-200/70 hover:text-charcoal dark:hover:bg-zinc-800 dark:hover:text-zinc-200"
             aria-label="關閉抽屜"
@@ -196,7 +247,8 @@ export default function ImportDrawer({ isOpen, onClose, onCreateProject }) {
             <div className="grid grid-cols-3 gap-2 rounded-lg border border-zinc-200 bg-zinc-100/80 p-1 dark:border-zinc-800 dark:bg-zinc-900">
               <button
                 type="button"
-                onClick={() => { setSourceTab('pdf'); setErrorMsg(''); }}
+                disabled={isParsing || isSaving}
+                onClick={() => selectSource('pdf')}
                 className={`flex items-center justify-center gap-1.5 rounded-md py-2 text-xs font-medium transition ${
                   sourceTab === 'pdf'
                     ? 'bg-white text-charcoal shadow-sm dark:bg-obsidian-surface dark:text-gold'
@@ -208,7 +260,8 @@ export default function ImportDrawer({ isOpen, onClose, onCreateProject }) {
               </button>
               <button
                 type="button"
-                onClick={() => { setSourceTab('text'); setErrorMsg(''); }}
+                disabled={isParsing || isSaving}
+                onClick={() => selectSource('text')}
                 className={`flex items-center justify-center gap-1.5 rounded-md py-2 text-xs font-medium transition ${
                   sourceTab === 'text'
                     ? 'bg-white text-charcoal shadow-sm dark:bg-obsidian-surface dark:text-gold'
@@ -220,7 +273,8 @@ export default function ImportDrawer({ isOpen, onClose, onCreateProject }) {
               </button>
               <button
                 type="button"
-                onClick={() => { setSourceTab('json'); setErrorMsg(''); }}
+                disabled={isParsing || isSaving}
+                onClick={() => selectSource('json')}
                 className={`flex items-center justify-center gap-1.5 rounded-md py-2 text-xs font-medium transition ${
                   sourceTab === 'json'
                     ? 'bg-white text-charcoal shadow-sm dark:bg-obsidian-surface dark:text-gold'
@@ -245,7 +299,8 @@ export default function ImportDrawer({ isOpen, onClose, onCreateProject }) {
                 type="file"
                 accept=".pdf,.json,.txt"
                 className="hidden"
-                onChange={(e) => handleFileUpload(e.target.files?.[0])}
+                disabled={isParsing || isSaving}
+                onChange={(e) => { const file = e.target.files?.[0]; e.target.value = ''; handleFileUpload(file); }}
               />
               <div className="mx-auto mb-2.5 flex h-10 w-10 items-center justify-center rounded-full border border-zinc-200 bg-paper text-charcoal transition group-hover:border-gold group-hover:text-gold dark:border-zinc-700 dark:bg-obsidian dark:text-zinc-200">
                 <Upload className="h-5 w-5" />
@@ -279,11 +334,12 @@ export default function ImportDrawer({ isOpen, onClose, onCreateProject }) {
               <textarea
                 rows={6}
                 value={rawText}
-                onChange={(e) => setRawText(e.target.value)}
+                disabled={isParsing || isSaving}
+                onChange={(e) => { setRawText(e.target.value); invalidatePreview(); }}
                 placeholder={
                   sourceTab === 'json'
                     ? SAMPLE_JSON_TEMPLATE
-                    : '85 選擇風險控制措施時應優先選擇下列何者?(1)個人防護具(2)工程控制(3)管理控制(4)消除 4'
+                    : '1. Which invented shape is round? (A) Box (B) Circle 答案: B'
                 }
                 className="w-full rounded-lg border border-zinc-300 bg-white p-3 font-mono text-xs text-charcoal focus:border-gold focus:outline-none dark:border-zinc-700 dark:bg-obsidian-surface dark:text-zinc-100"
               />
@@ -304,6 +360,11 @@ export default function ImportDrawer({ isOpen, onClose, onCreateProject }) {
             </div>
           )}
 
+          {missingNumbers.length > 0 && (
+            <div role="status" className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-xs text-amber-800 dark:text-amber-300">
+              原檔缺號提示：共 {missingNumbers.length} 題；{missingNumbers.slice(0,15).join('、')}{missingNumbers.length > 15 ? '…' : ''}。請確認原檔編號完整；未自動補題。
+            </div>
+          )}
           {parsedQuestions.length > 0 && (
             <div className="space-y-5 rounded-xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-obsidian-surface">
               <div className="flex items-center justify-between border-b border-zinc-100 pb-3 dark:border-zinc-800">
@@ -316,19 +377,7 @@ export default function ImportDrawer({ isOpen, onClose, onCreateProject }) {
                 <span className="font-mono text-[11px] text-slateink dark:text-zinc-400">2D ANCHOR ENGINE</span>
               </div>
 
-              {missingNumbers.length > 0 && missingNumbers.length <= 15 && (
-                <div className="flex items-start gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-xs text-amber-800 dark:text-amber-300">
-                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-500" />
-                  <div>
-                    <span className="font-semibold">原檔缺號提示：</span>
-                    原文件編號序列中未出現{' '}
-                    <span className="font-mono font-bold">
-                      {missingNumbers.map((n) => `第 ${n} 號`).join('、')}
-                    </span>
-                    （未自動補題；刪除及異常題另見匯入提示）。
-                  </div>
-                </div>
-              )}
+
 
               <div>
                 <div className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-charcoal dark:text-zinc-200">
@@ -381,6 +430,25 @@ export default function ImportDrawer({ isOpen, onClose, onCreateProject }) {
                       {effectiveCount} / {parsedQuestions.length} 題
                     </span>
                   </div>
+                  {countPresets.length > 1 && (
+                    <div className="mb-2 flex flex-wrap items-center gap-1.5">
+                      {countPresets.map((preset) => (
+                        <button
+                          key={preset}
+                          type="button"
+                          onClick={() => setQuestionCount(preset)}
+                          className={`rounded-md border px-2.5 py-1 font-mono text-xs transition ${
+                            effectiveCount === preset
+                              ? 'border-gold bg-gold-muted font-semibold text-charcoal dark:text-gold'
+                              : 'border-zinc-200 text-slateink hover:border-zinc-400 dark:border-zinc-700 dark:text-zinc-400'
+                          }`}
+                        >
+                          {preset === parsedQuestions.length ? `全部 (${preset})` : `${preset}題`}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+
                   <div className="flex items-center gap-3">
                     <input
                       type="range"
@@ -472,7 +540,7 @@ export default function ImportDrawer({ isOpen, onClose, onCreateProject }) {
         <div className="border-t border-zinc-200 bg-white px-6 py-4 dark:border-zinc-800 dark:bg-obsidian-surface">
           <button
             type="button"
-            disabled={parsedQuestions.length === 0 || isSaving || isParsing}
+            disabled={parsedQuestions.length === 0 || importBlocked || isSaving || isParsing}
             onClick={handleConfirmCreate}
             className="w-full rounded-lg bg-charcoal py-2.5 text-sm font-semibold text-white transition hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-40 dark:bg-gold dark:text-charcoal dark:hover:bg-gold-hover"
           >
@@ -480,6 +548,7 @@ export default function ImportDrawer({ isOpen, onClose, onCreateProject }) {
           </button>
         </div>
       </div>
-    </div>
+      </div>
+    </dialog>
   );
 }

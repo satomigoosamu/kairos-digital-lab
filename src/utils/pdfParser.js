@@ -1,5 +1,6 @@
 /** PDF transport; parsing rules live in the dependency-free pdfParserCore.js. */
 import * as pdfjsLib from 'pdfjs-dist';
+import { getHeaderlessColumnIssues } from './pdfLayoutGuard.js';
 import { parseSpatialTablePages, parseQuestionsWithDiagnostics, extractHorizontalRules, extractHiddenTextOrigins } from './pdfParserCore.js';
 export { parseQuestionsWithDiagnostics, parseQuestionsFromText, parseQuestionsFromJson, SAMPLE_JSON_TEMPLATE } from './pdfParserCore.js';
 import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
@@ -8,7 +9,8 @@ pdfjsLib.GlobalWorkerOptions.workerSrc = workerUrl;
 export async function parsePdfFileWithDiagnostics(file) {
   const arrayBuffer = await file.arrayBuffer();
   const loadingTask = pdfjsLib.getDocument({ data: arrayBuffer });
-  const pdf = await loadingTask.promise;
+  let pdf;
+  try { pdf = await loadingTask.promise; } catch (error) { await loadingTask.destroy().catch(() => {}); throw error; }
 
   const pagesItems = [];
   const flatPageTexts = [];
@@ -74,7 +76,16 @@ export async function parsePdfFileWithDiagnostics(file) {
       return spatialResult;
     }
 
-    return parseQuestionsWithDiagnostics(flatPageTexts.join('\n'));
+    const columnIssues = getHeaderlessColumnIssues(pagesItems);
+    if (columnIssues.length) {
+      // Do not expose guesses as an actionable preview or let valid pages
+      // conceal a page whose reading order is uncertain.
+      return { ...parseQuestionsWithDiagnostics(''), warnings: columnIssues, blocked: true };
+    }
+    const result = parseQuestionsWithDiagnostics(flatPageTexts.join('\n'));
+    const blank = pagesItems.filter(page => !page.items.length).map(page => page.pageNum);
+    if (blank.length) { result.blocked = true; result.warnings.push(`第 ${blank.join('、')} 頁沒有可擷取文字，可能是掃描頁，請確認原檔。`); }
+    return result;
   } finally {
     await pdf.destroy();
   }

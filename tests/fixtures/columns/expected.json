@@ -1,0 +1,140 @@
+[
+  {
+    "id": "single-column-control",
+    "expected": [
+      [
+        1,
+        "Left shape?",
+        [
+          "Arc",
+          "Box LEFT_ONLY_OPTION_TAIL"
+        ],
+        0
+      ],
+      [
+        2,
+        "Right color?",
+        [
+          "Amber",
+          "Blue RIGHT_ONLY_OPTION_TAIL"
+        ],
+        1
+      ]
+    ]
+  },
+  {
+    "id": "two-column-staggered",
+    "expected": [
+      [
+        1,
+        "Left shape?",
+        [
+          "Arc",
+          "Box LEFT_ONLY_OPTION_TAIL"
+        ],
+        0
+      ],
+      [
+        2,
+        "Right color?",
+        [
+          "Amber",
+          "Blue RIGHT_ONLY_OPTION_TAIL"
+        ],
+        1
+      ]
+    ]
+  },
+  {
+    "id": "two-column-swapped-order",
+    "expected": [
+      [
+        1,
+        "Left shape?",
+        [
+          "Arc",
+          "Box LEFT_ONLY_OPTION_TAIL"
+        ],
+        0
+      ],
+      [
+        2,
+        "Right color?",
+        [
+          "Amber",
+          "Blue RIGHT_ONLY_OPTION_TAIL"
+        ],
+        1
+      ]
+    ]
+  },
+  {
+    "id": "two-column-single-lines",
+    "expected": [
+      [
+        1,
+        "Left shape?",
+        [
+          "Arc",
+          "Box"
+        ],
+        0
+      ],
+      [
+        2,
+        "Right color?",
+        [
+          "Amber",
+          "Blue"
+        ],
+        1
+      ]
+    ]
+  },
+  {
+    "id": "two-column-aligned-options",
+    "expected": [
+      [
+        1,
+        "Left shape?",
+        [
+          "Arc",
+          "Box"
+        ],
+        0
+      ],
+      [
+        2,
+        "Right color?",
+        [
+          "Amber",
+          "Blue"
+        ],
+        1
+      ]
+    ]
+  },
+  {
+    "id": "single-column-indented-continuation",
+    "expected": [
+      [
+        1,
+        "Left shape?",
+        [
+          "Arc",
+          "Box LEFT_ONLY_OPTION_TAIL"
+        ],
+        0
+      ],
+      [
+        2,
+        "Right color?",
+        [
+          "Amber",
+          "Blue RIGHT_ONLY_OPTION_TAIL"
+        ],
+        1
+      ]
+    ]
+  }
+]

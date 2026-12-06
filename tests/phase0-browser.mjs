@@ -46,7 +46,7 @@ try {
     const popover=page.getByText('考前參數抽屜',{exact:true}).locator('../../..');
     const box=await popover.boundingBox(); assert.ok(box.x>=0 && box.x+box.width<=width,`popover ${width}: ${JSON.stringify(box)}`);
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),`overflow ${width}`);
-    await page.screenshot({path:`../../work/mobile-${width}.png`,fullPage:true});
+    await page.screenshot({path:`test-artifacts/mobile-${width}.png`,fullPage:true});
     await page.getByRole('button',{name:'參數設定',exact:true}).click();
   }
   await page.getByRole('button',{name:/新增考試專案/}).click();

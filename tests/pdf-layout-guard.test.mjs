@@ -1,0 +1,18 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {getHeaderlessColumnIssues as guard} from '../src/utils/pdfLayoutGuard.js';
+const item=(str,x,y,width=180)=>({str,x,y,width});
+const page=(items,pageNum=1)=>({items,pageNum,width:800,height:600});
+const left=item('(A) 1. Left shape? (A) Arc (B) Box',30,560);
+const right=item('(B) 2. Right color? (A) Amber (B) Blue',420,540);
+const staggered=[left,item('LEFT_ONLY_OPTION_TAIL',30,520),right,item('RIGHT_ONLY_OPTION_TAIL',420,500)];
+test('staggered independent questions cannot use row-major fallback',()=>assert.match(guard([page(staggered)])[0],/第 1 頁.*多欄/));
+test('PDF content drawing order does not change the decision',()=>assert.equal(guard([page([...staggered].reverse())]).length,1));
+test('single-column continuation is preserved',()=>assert.deepEqual(guard([page([left,item('Left tail',30,540),{...right,x:30,y:480},item('Right tail',30,460)])]),[]));
+test('indented continuation is not an independent question column',()=>assert.deepEqual(guard([page([left,item('Left tail',80,540),{...right,x:30,y:480},item('Right tail',80,460)])]),[]));
+test('independent complete lines in disjoint vertical ranges remain eligible',()=>assert.deepEqual(guard([page([left,right])]),[]));
+test('aligned questions in separate lanes are blocked',()=>assert.equal(guard([page([left,{...right,y:560}])]).length,1));
+test('diagnostic identifies the affected page without mutating coordinates',()=>{const before=structuredClone(staggered);const r=guard([page([left]),page(staggered,2)]);assert.equal(r.length,1);assert.match(r[0],/第 2 頁/);assert.deepEqual(staggered,before);});
+test('scaled page and full-width leading answer markers remain guarded',()=>{const p=page(staggered.map(it=>({...it,str:it.str.replace('(A)','（Ａ）').replace('(B)','（Ｂ）'),x:it.x*.75,y:it.y*.75,width:it.width*.75})));p.width=600;assert.equal(guard([p]).length,1);});
+test('a side note alone is not a second numbered question lane',()=>assert.deepEqual(guard([page([left,item('Left tail',30,520),item('An unrelated side note',420,540)])]),[]));
+test('empty pages do not throw; existing blank-page diagnostics own that case',()=>assert.deepEqual(guard([page([])]),[]));

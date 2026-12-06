@@ -1,10 +1,11 @@
 /**
  * Kairos Digital Lab — 外部服務與贊助連結集中設定檔
  */
+import { version } from '../../package.json';
 export const KAIROS_CONFIG = {
   brandName: 'Kairos Digital Lab',
   productName: '題庫練習室',
-  version: 'v1.7 Workspace',
+  version: `v${version} Workspace`,
   contactEmail: 'contact@kairos-lab.tw',
   feedbackFormUrl: 'https://forms.gle/5MBmjGSrtCzFdZCs6',
   tipLinks: [

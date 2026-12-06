@@ -1,0 +1,54 @@
+// Stable module IDs are independent from legacy navigation and project IDs.
+export const CATEGORIES = Object.freeze([
+  ['engineering', '工程技術', 'Engineering'],
+  ['administration', '行政管理', 'Administration'],
+  ['documents', '文件與文書', 'Document Tools'],
+  ['learning', '學習與考試', 'Learning'],
+  ['ai-productivity', 'AI 生產力', 'AI Productivity'],
+  ['productivity', '通用效率', 'Productivity'],
+].map(([id, label, english]) => Object.freeze({ id, label, english })));
+
+export const NAVIGATION = Object.freeze([
+  ['study', '學習工具'], ['engineering', '工程工具'],
+  ['ai', 'AI 工具'], ['focus', '番茄鐘'],
+].map(([id, label]) => Object.freeze({ id, label })));
+
+const define = (id, label, categoryId, domain, toolId, sourceTaskIds, lifecycle, storage) => Object.freeze({
+  id, label, categoryId, surface: domain === 'support' ? 'global-support' : 'workspace',
+  legacyEntry: Object.freeze({ domain, toolId }), sourceTaskIds: Object.freeze(sourceTaskIds),
+  lifecycle, status: 'implemented', access: 'free', storage: Object.freeze(storage),
+});
+export const MODULES = Object.freeze([
+  define('study', '題庫練習室', 'learning', 'study', null, [], 'active-only', [
+    Object.freeze({ kind: 'indexedDB', key: 'KairosStudyLabDB_v2/exam_projects', version: 1, backup: true }),
+    Object.freeze({ kind: 'localStorage', key: 'kairos_session_v1:{projectId}', version: 1, backup: false }),
+  ]),
+  define('engineering-legacy', '常用單位換算', 'engineering', 'engineering', 'legacy', [], 'active-only', []),
+  define('g18-converter', '個人化換算', 'engineering', 'engineering', 'converter', ['G18'], 'active-only', [
+    Object.freeze({ kind: 'localStorage', key: 'kairos.g18.converter.v1', version: 1, backup: false }),
+  ]),
+  define('g19-calculator', '基礎計算機', 'engineering', 'engineering', 'calculator', ['G19'], 'active-only', []),
+  define('ai-question-bank', '題庫指令', 'ai-productivity', 'ai', 'question-bank', [], 'active-only', []),
+  define('g20-prompt', 'Prompt 範本', 'ai-productivity', 'ai', 'prompt', ['G20'], 'active-only', []),
+  define('g17-focus', '番茄鐘', 'productivity', 'focus', null, ['G17'], 'keep-mounted', []),
+  define('help-center', '使用說明與 FAQ', null, 'support', null, ['G11', 'G12'], 'global-dialog', []),
+]);
+
+export function validateRegistry(modules = MODULES, categories = CATEGORIES) {
+  const ids = new Set(), entries = new Set(), categoryIds = new Set(categories.map(c => c.id));
+  for (const m of modules) {
+    if (!m || typeof m.id !== 'string' || !/^[a-z][a-z0-9-]*$/.test(m.id) || ids.has(m.id)) throw new Error('Invalid or duplicate module ID');
+    ids.add(m.id);
+    if (!m.label || m.status !== 'implemented' || m.access !== 'free') throw new Error(`Invalid module metadata: ${m.id}`);
+    if (!['workspace', 'global-support'].includes(m.surface) || (m.surface === 'workspace' ? !categoryIds.has(m.categoryId) : m.categoryId !== null)) throw new Error(`Invalid category: ${m.id}`);
+    if (!m.legacyEntry || !(m.surface === 'workspace' ? NAVIGATION.some(n => n.id === m.legacyEntry.domain) : m.legacyEntry.domain === 'support')) throw new Error(`Invalid entry: ${m.id}`);
+    const entry = JSON.stringify([m.legacyEntry.domain, m.legacyEntry.toolId]);
+    if (entries.has(entry)) throw new Error(`Duplicate entry: ${m.id}`);
+    entries.add(entry);
+    if (!['active-only', 'keep-mounted', 'global-dialog'].includes(m.lifecycle) || !Array.isArray(m.storage) || !Array.isArray(m.sourceTaskIds)) throw new Error(`Invalid contract: ${m.id}`);
+  }
+  return true;
+}
+validateRegistry();
+export const getModule = id => MODULES.find(m => m.id === id);
+export const modulesForDomain = domain => MODULES.filter(m => m.legacyEntry.domain === domain);

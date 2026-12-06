@@ -1,3 +1,4 @@
+import { defaultPreferences, readPreferences, writePreferences } from './preferences.js';
 /**
  * Kairos Digital Lab — 本機優先儲存引擎 (IndexedDB + LocalStorage)
  * 免費版最多保留 2 個考試工作區分頁，首次進入預設為深色考場模式
@@ -6,7 +7,7 @@
 const DB_NAME = 'KairosStudyLabDB_v2';
 const DB_VERSION = 1;
 const STORE_PROJECTS = 'exam_projects';
-const PREFS_KEY = 'kairos_study_prefs_v3';
+
 
 export const MAX_FREE_PROJECTS = 2;
 
@@ -67,23 +68,14 @@ export async function deleteProjectById(id) {
   });
 }
 
-export function loadPreferences() {
-  try {
-    const raw = localStorage.getItem(PREFS_KEY);
-    if (!raw) return { darkMode: true, activeTabId: null, activeDomain: 'study' };
-    return { darkMode: true, activeTabId: null, activeDomain: 'study', ...JSON.parse(raw) };
-  } catch {
-    return { darkMode: true, activeTabId: null, activeDomain: 'study' };
-  }
+export function loadPreferencesState() {
+  try { return readPreferences(localStorage); }
+  catch { return {data:defaultPreferences(),warning:'無法讀取主題與導覽設定，暫用預設。原設定未覆寫，題庫與工具資料保留。'}; }
 }
-
+export function loadPreferences() { return loadPreferencesState().data; }
 export function savePreferences(prefs) {
-  try {
-    const current = loadPreferences();
-    localStorage.setItem(PREFS_KEY, JSON.stringify({ ...current, ...prefs }));
-  } catch {
-    // Ignore storage quota errors
-  }
+  try { return writePreferences(localStorage,prefs); }
+  catch { return false; }
 }
 
 export async function restoreProjects(projects) {
@@ -93,7 +85,13 @@ export async function restoreProjects(projects) {
     const store = tx.objectStore(STORE_PROJECTS);
     tx.oncomplete = () => { db.close(); resolve(); };
     tx.onabort = () => { db.close(); reject(tx.error || new Error('還原交易取消')); };
-    store.clear();
-    projects.forEach(project => store.put(project));
+    try {
+      store.clear();
+      projects.forEach(project => store.put(project));
+    } catch (error) {
+      // A synchronous put failure must also roll back the queued clear and writes.
+      try { tx.abort(); } catch { /* Transaction may already have aborted. */ }
+      reject(error);
+    }
   });
 }

@@ -1,0 +1,10 @@
+/node_modules/
+/dist/
+/test-artifacts/
+/.env
+/.env.*
+/.wrangler/
+/outputs/
+/work/
+/samples/
+/node_modules.incomplete*/

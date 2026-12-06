@@ -1,6 +1,9 @@
-import React, { useState, useEffect } from 'react';
+import PreferencesBackupControls from './components/shared/PreferencesBackupControls';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   Plus,
+  LayoutDashboard,
+  LibraryBig,
   Moon,
   Sun,
   Edit3,
@@ -8,48 +11,60 @@ import {
   Trash2,
   Check,
   BookMarked,
-  GraduationCap,
-  Wrench,
-  Cpu,
   UploadCloud,
 } from 'lucide-react';
 import {
   getAllProjects,
   saveProject,
   deleteProjectById,
-  loadPreferences,
+  loadPreferencesState,
   savePreferences,
   MAX_FREE_PROJECTS,
 } from './utils/storage';
-import StudyWorkspace from './modules/study/StudyWorkspace';
-import EngineeringWorkspace from './modules/engineering/EngineeringWorkspace';
-import AiToolsWorkspace from './modules/ai/AiToolsWorkspace';
 import ImportDrawer from './modules/study/ImportDrawer';
 import BackupControls from './components/shared/BackupControls';
+import { clearSession } from './utils/studyProgress';
 import FooterBar from './components/shared/FooterBar';
+import { KAIROS_CONFIG } from './config/links';
+import ToolSwitcher from './components/shared/ToolSwitcher';
+import Workbench from './modules/workbench/Workbench';
+import ModuleCenter from './modules/catalog/ModuleCenter';
+import { getModule } from './registry/moduleRegistry';
+import { DOMAINS, toolsForDomain, getModuleComponent } from './registry/moduleComponents';
 
-const DOMAINS = [
-  { id: 'study', label: '學習工具', icon: GraduationCap },
-  { id: 'engineering', label: '工程工具', icon: Wrench },
-  { id: 'ai', label: 'AI 工具', icon: Cpu },
-];
+// Registry adapters preserve the existing navigation and component lifetimes.
+const APP_DOMAINS = [{ id: 'workbench', label: '我的工作台', icon: LayoutDashboard }, { id: 'catalog', label: '模組中心', icon: LibraryBig }, ...DOMAINS];
+const ENGINEERING_TOOLS = toolsForDomain('engineering');
+const AI_TOOLS = toolsForDomain('ai');
+const StudyWorkspace = getModuleComponent('study');
+const FocusTimer = getModuleComponent('g17-focus');
+const HelpCenterWorkspace = getModuleComponent('help-center');
 
 export default function App() {
   const [activeDomain, setActiveDomain] = useState('study');
   const [projects, setProjects] = useState([]);
+  const [toolLaunch, setToolLaunch] = useState(null);
   const [activeTabId, setActiveTabId] = useState(null);
   const [darkMode, setDarkMode] = useState(true);
+  const [preferenceWarning, setPreferenceWarning] = useState('');
+  const currentPreferences = useRef(null);
   const [isImportOpen, setIsImportOpen] = useState(false);
+  const helpDialog = useRef(null);
 
   const [restoreVersion, setRestoreVersion] = useState(0);
   const [renamingId, setRenamingId] = useState(null);
   const [renameInput, setRenameInput] = useState('');
 
   useEffect(() => {
-    const prefs = loadPreferences();
+    const loaded = loadPreferencesState();
+    const prefs = loaded.data;
+    currentPreferences.current = prefs;
+    setPreferenceWarning(loaded.warning);
     const isDark = prefs.darkMode !== undefined ? Boolean(prefs.darkMode) : true;
     setDarkMode(isDark);
-    if (prefs.activeDomain) setActiveDomain(prefs.activeDomain);
+    if (APP_DOMAINS.some(({ id }) => id === prefs.activeDomain)) {
+      setActiveDomain(prefs.activeDomain);
+    }
     if (isDark) {
       document.documentElement.classList.add('dark');
     } else {
@@ -63,27 +78,45 @@ export default function App() {
     }).catch(() => alert("無法讀取本機資料，請確認瀏覽器儲存權限後重新整理。"));
   }, []);
 
+  function persistPreferences(patch) {
+    const next = {...currentPreferences.current,...patch};
+    currentPreferences.current = next;
+    setPreferenceWarning(savePreferences(next) ? '' : '主題或導覽設定未儲存，目前選擇僅保留在本頁。請檢查瀏覽器儲存空間或權限。');
+  }
+  function restorePortablePreferences(portable) {
+    const next = {...portable,activeTabId};
+    if (!savePreferences(next)) return false;
+    currentPreferences.current = next;
+    setDarkMode(next.darkMode);
+    document.documentElement.classList.toggle('dark',next.darkMode);
+    setActiveDomain(next.activeDomain);
+    setToolLaunch(null);
+    setPreferenceWarning('');
+    return true;
+  }
   const toggleDarkMode = () => {
-    setDarkMode((prev) => {
-      const next = !prev;
-      if (next) {
-        document.documentElement.classList.add('dark');
-      } else {
-        document.documentElement.classList.remove('dark');
-      }
-      savePreferences({ darkMode: next });
-      return next;
-    });
+    const next = !darkMode;
+    setDarkMode(next);
+    document.documentElement.classList.toggle('dark',next);
+    persistPreferences({darkMode:next});
   };
 
   const handleSelectDomain = (domainId) => {
+    setToolLaunch(null);
     setActiveDomain(domainId);
-    savePreferences({ activeDomain: domainId });
+    persistPreferences({ activeDomain: domainId });
+  };
+
+  const handleOpenModule = (id) => {
+    const module = getModule(id);
+    if (!module || module.surface !== 'workspace') return;
+    handleSelectDomain(module.legacyEntry.domain);
+    setToolLaunch(module.legacyEntry);
   };
 
   const handleSelectTab = (id) => {
     setActiveTabId(id);
-    savePreferences({ activeTabId: id });
+    persistPreferences({ activeTabId: id });
   };
 
   const isLimitReached = projects.length >= MAX_FREE_PROJECTS;
@@ -110,6 +143,7 @@ export default function App() {
   const handleUpdateProject = async (updatedProj) => {
     const saved = await saveProject(updatedProj);
     setProjects((prev) => prev.map((p) => (p.id === saved.id ? saved : p)));
+    return saved;
   };
 
   const handleDuplicateProject = async (proj) => {
@@ -132,6 +166,7 @@ export default function App() {
   const handleDeleteProject = async (id) => {
     if (!confirm('刪除後無法復原，建議先匯出備份。確定刪除此專案？')) return;
     await deleteProjectById(id);
+    try { clearSession(id); } catch { /* Project is already deleted. */ }
     const remaining = projects.filter((p) => p.id !== id);
     setProjects(remaining);
     if (activeTabId === id) {
@@ -171,14 +206,15 @@ export default function App() {
             </div>
           </div>
 
-          <nav className="flex items-center gap-1 rounded-xl border border-zinc-200 bg-paper p-1 dark:border-zinc-800 dark:bg-obsidian">
-            {DOMAINS.map((domain) => {
+          <nav aria-label="工具分類" className="flex flex-wrap items-center gap-1 rounded-xl border border-zinc-200 bg-paper p-1 dark:border-zinc-800 dark:bg-obsidian">
+            {APP_DOMAINS.map((domain) => {
               const Icon = domain.icon;
               const isCurrent = activeDomain === domain.id;
               return (
                 <button
                   key={domain.id}
                   type="button"
+                  aria-pressed={isCurrent}
                   onClick={() => handleSelectDomain(domain.id)}
                   className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition ${
                     isCurrent
@@ -330,8 +366,11 @@ export default function App() {
         )}
       </header>
 
+      {preferenceWarning && <p role="status" className="mx-auto w-full max-w-5xl px-4 py-3 text-sm text-slateink dark:text-zinc-300">{preferenceWarning}</p>}
       {activeDomain === 'study' && <BackupControls onRestore={(list) => { setRestoreVersion(v => v + 1); setProjects(list); handleSelectTab(list[0]?.id || null); }} />}
       <main className="flex-1">
+        {activeDomain === 'catalog' && <ModuleCenter onOpenModule={handleOpenModule} />}
+        {activeDomain === 'workbench' && <Workbench onBrowseModules={() => handleSelectDomain('catalog')} onOpenModule={handleOpenModule} projectCount={projects.length} maxFreeProjects={MAX_FREE_PROJECTS} />}
         {activeDomain === 'study' && (
           activeProject ? (
             <StudyWorkspace key={`${activeProject.id}-${restoreVersion}`} project={activeProject} onSaveProject={handleUpdateProject} />
@@ -359,11 +398,28 @@ export default function App() {
             </div>
           )
         )}
-        {activeDomain === 'engineering' && <EngineeringWorkspace />}
-        {activeDomain === 'ai' && <AiToolsWorkspace />}
+        {activeDomain === 'engineering' && (
+          <ToolSwitcher label="工程工具" tools={ENGINEERING_TOOLS} initialId={toolLaunch?.domain === 'engineering' ? toolLaunch.toolId : undefined} />
+        )}
+        {activeDomain === 'ai' && (
+          <ToolSwitcher label="AI 工具" tools={AI_TOOLS} initialId={toolLaunch?.domain === 'ai' ? toolLaunch.toolId : undefined} theme={darkMode ? 'dark' : 'light'} />
+        )}
+        <div hidden={activeDomain !== 'focus'} className="mx-auto max-w-3xl px-4 py-6 sm:px-6">
+          <FocusTimer />
+        </div>
       </main>
 
-      <FooterBar />
+      <PreferencesBackupControls data={{darkMode,activeDomain}} onRestore={restorePortablePreferences} />
+      <FooterBar onOpenHelp={() => helpDialog.current.showModal()} />
+
+      <dialog ref={helpDialog} aria-label="使用說明與 FAQ" className="max-h-[85vh] w-[calc(100%-2rem)] max-w-4xl overflow-auto rounded-2xl bg-paper p-0 text-charcoal backdrop:bg-black/60 dark:bg-obsidian dark:text-zinc-100">
+        <HelpCenterWorkspace
+          maxFreeProjects={MAX_FREE_PROJECTS}
+          feedbackUrl={KAIROS_CONFIG.feedbackFormUrl}
+          contactEmail={KAIROS_CONFIG.contactEmail}
+          onClose={() => helpDialog.current.close()}
+        />
+      </dialog>
 
       <ImportDrawer
         isOpen={isImportOpen}

@@ -1,0 +1,27 @@
+import { GraduationCap, Wrench, Cpu, Timer } from 'lucide-react';
+import StudyWorkspace from '../modules/study/StudyWorkspace';
+import EngineeringWorkspace from '../modules/engineering/EngineeringWorkspace';
+import EngineeringConverter from '../modules/converter/EngineeringConverter';
+import BasicCalculator from '../modules/calculator/BasicCalculator';
+import AiToolsWorkspace from '../modules/ai/AiToolsWorkspace';
+import PromptBuilder from '../modules/prompt/PromptBuilder';
+import FocusTimer from '../modules/focus/FocusTimer';
+import HelpCenterWorkspace from '../modules/help/HelpCenterWorkspace';
+import { MODULES, NAVIGATION, getModule, modulesForDomain } from './moduleRegistry';
+
+const components = Object.freeze({
+  study: StudyWorkspace, 'engineering-legacy': EngineeringWorkspace,
+  'g18-converter': EngineeringConverter, 'g19-calculator': BasicCalculator,
+  'ai-question-bank': AiToolsWorkspace, 'g20-prompt': PromptBuilder,
+  'g17-focus': FocusTimer, 'help-center': HelpCenterWorkspace,
+});
+const icons = { study: GraduationCap, engineering: Wrench, ai: Cpu, focus: Timer };
+export const DOMAINS = NAVIGATION.map(n => ({ ...n, icon: icons[n.id] }));
+export function getModuleComponent(id) {
+  if (!getModule(id) || !components[id]) throw new Error(`Unknown module: ${id}`);
+  return components[id];
+}
+for (const m of MODULES) getModuleComponent(m.id);
+export const toolsForDomain = domain => modulesForDomain(domain).map(m => ({
+  id: m.legacyEntry.toolId, moduleId: m.id, label: m.label, Component: getModuleComponent(m.id),
+}));

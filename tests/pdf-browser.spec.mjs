@@ -9,7 +9,7 @@ const browser=await chromium.launch({headless:true,
 try {
   const page=await browser.newPage();page.setDefaultTimeout(10000);
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
-  await page.goto(process.env.BASE_URL || 'http://localhost:5173');
+  await page.goto(process.env.BASE_URL || 'http://127.0.0.1:5173');
   const result=await page.evaluate(async bytes=>{
     const {parsePdfFileWithDiagnostics}=await import('/src/utils/pdfParser.js');
     return parsePdfFileWithDiagnostics(new File([new Uint8Array(bytes)],'synthetic.pdf',{type:'application/pdf'}));

@@ -7,6 +7,17 @@ const LETTER_TO_INDEX = {
 const TF_TRUE_SET = new Set(['O', 'Ο', 'Ｏ', '○', '〇', '對', '是', 'TRUE', 'T', '✓', '✔']);
 const TF_FALSE_SET = new Set(['X', 'Χ', 'Ｘ', '✕', '✖', '×', '錯', '否', 'FALSE', 'F']);
 
+export function isSafeQuestionId(id) {
+  return typeof id === 'string' && !!id.trim() && !Object.hasOwn(Object.prototype, id);
+}
+
+function answerIndexFor(token, boolean) {
+  if (typeof token !== 'string') return undefined;
+  const value = normalizeChars(token).trim().toUpperCase();
+  if (boolean) return TF_TRUE_SET.has(value) ? 0 : TF_FALSE_SET.has(value) ? 1 : undefined;
+  return Object.hasOwn(LETTER_TO_INDEX, value) ? LETTER_TO_INDEX[value] : undefined;
+}
+
 function normalizeChars(str) {
   return str
     .replace(/\(cid:\d+\)/g, ' ')
@@ -52,13 +63,13 @@ function extractChoiceOptions(text) {
   return [];
 }
 
-export function buildQuestionObject(qNum, rawQuestionText, rawAnswerToken, revisionText, revisionAns, idx) {
+export function buildQuestionObject(qNum, rawQuestionText, rawAnswerToken, revisionText, revisionAns, idx, additionalAnswer = '') {
   let body = normalizeChars(revisionText || rawQuestionText).replace(/\s+/g, ' ').trim();
   let ansToken = normalizeChars(revisionAns || rawAnswerToken || '').trim().toUpperCase();
   const revClean = revisionText ? normalizeChars(revisionText).replace(/\s+/g, ' ').trim() : '';
   const revAnsClean = revisionAns ? normalizeChars(revisionAns).trim().toUpperCase() : '';
 
-  if (/(?:建議|請|已)?刪除|作廢|取消此題|\bDELETE(?:D)?\b/i.test(revClean)) return null;
+  if (isDeletion(revClean)) return null;
   if (revClean && !revAnsClean) return null; // A changed question needs an explicit revised answer.
   let explanation = '';
 
@@ -68,11 +79,20 @@ export function buildQuestionObject(qNum, rawQuestionText, rawAnswerToken, revis
     body = body.slice(0, expMatch.index).trim();
   }
 
-  const inlineAnsMatch = body.match(/(?:【?(?:正確)?答案】?|【?正解】?|Answer|Ans)\s*[:：]?\s*\(?([A-I1-9①-⑨OX○✕對錯是否])\)?/i);
-  if (inlineAnsMatch) {
-    if (!ansToken) ansToken = normalizeChars(inlineAnsMatch[1]).toUpperCase();
-    body = body.replace(inlineAnsMatch[0], ' ').trim();
+  // Explicit markers must contain one complete answer token; never truncate BC to B.
+  const inlineMarker = /(?:【?(?:標準|參考|正確)?答案】?|【?正解】?|\bAnswer\b|\bAns\b)(?:\s*:\s*|\s+(?=\(?[A-Za-z0-9①-⑨OX○〇✕✖×對錯是否✓✔]+\)?\s*$))/gi;
+  const markers = [...body.matchAll(inlineMarker)];
+  let inlineToken = '';
+  if (markers.length) {
+    if (markers.length !== 1) return null;
+    const marker = markers[0];
+    const token = body.slice(marker.index + marker[0].length).trim();
+    const exact = token.match(/^(?:\(([A-Za-z0-9①-⑨OX○〇✕✖×對錯是否✓✔]+)\)|([A-Za-z0-9①-⑨OX○〇✕✖×對錯是否✓✔]+))$/i);
+    if (!exact) return null;
+    inlineToken = exact[1] || exact[2];
+    body = body.slice(0, marker.index).trim();
   }
+  const candidates = [ansToken, inlineToken, additionalAnswer].filter(Boolean);
 
   const matches = extractChoiceOptions(body);
 
@@ -84,25 +104,15 @@ export function buildQuestionObject(qNum, rawQuestionText, rawAnswerToken, revis
       const end = i + 1 < matches.length ? matches[i + 1].index : body.length;
       let optText = body.slice(start, end).trim();
 
-      if (i === matches.length - 1 && !ansToken) {
-        const tailAns = optText.match(/(?:\s+|(?<=[\u4e00-\u9fa5\)\]」』）]))([A-I1-9])\s*$/i);
-        if (tailAns) {
-          ansToken = tailAns[1].toUpperCase();
-          optText = optText.slice(0, tailAns.index).trim();
-        }
-      }
       if (optText) options.push(optText);
     }
 
-    const effectiveAns = ansToken || revAnsClean;
     const labels = matches.map(m => (m[1] || m[2] || '').toUpperCase());
     const indexes = labels.map(label => LETTER_TO_INDEX[label]);
     if (indexes.some((value, i) => value !== i) || options.length !== matches.length) return null;
-    if (!(effectiveAns in LETTER_TO_INDEX) || LETTER_TO_INDEX[effectiveAns] >= options.length) return null;
-    const answerIndex =
-      effectiveAns && effectiveAns in LETTER_TO_INDEX
-        ? LETTER_TO_INDEX[effectiveAns]
-        : 0;
+    const answerIndexes = candidates.map(token => answerIndexFor(token, false));
+    if (!answerIndexes.length || answerIndexes.some(n => !Number.isInteger(n) || n >= options.length || n !== answerIndexes[0])) return null;
+    const answerIndex = answerIndexes[0];
 
     const notes = [
       explanation,
@@ -121,18 +131,11 @@ export function buildQuestionObject(qNum, rawQuestionText, rawAnswerToken, revis
       };
     }
   } else {
-    let stemText = body;
-    if (!ansToken) {
-      const tfTail = stemText.match(/^(.*?)\s+([OX○〇✕✖×對錯是否])\s*$/i);
-      if (tfTail && tfTail[1].trim().length >= 3) {
-        stemText = tfTail[1].trim();
-        ansToken = normalizeChars(tfTail[2]).toUpperCase();
-      }
-    }
-
-    const effectiveTf = ansToken || revAnsClean;
-    const isTrue = TF_TRUE_SET.has(effectiveTf);
-    const isFalse = TF_FALSE_SET.has(effectiveTf);
+    const stemText = body;
+    const tfIndexes = candidates.map(token => answerIndexFor(token, true));
+    if (!tfIndexes.length || tfIndexes.some(n => n === undefined || n !== tfIndexes[0])) return null;
+    const isTrue = tfIndexes[0] === 0;
+    const isFalse = tfIndexes[0] === 1;
 
     if (stemText.length >= 3 && (isTrue || isFalse)) {
       const notes = [
@@ -156,7 +159,8 @@ export function buildQuestionObject(qNum, rawQuestionText, rawAnswerToken, revis
   return null;
 }
 
-const isDeletion = text => /(?:建議|請|已)?刪除|作廢|取消此題|\bDELETE(?:D)?\b/i.test(text || '');
+// A status must be explicit; a revised question can itself contain the verb 刪除.
+const isDeletion = text => /^(?:(?:建議|請|已)?(?:刪除|作廢)(?:此題|本題|該題)?|取消此題|DELETE(?:D)?)[。.!！]?$/i.test(normalizeChars(text || '').trim());
 
 function finalizeRows(rows, layoutIssues = []) {
   const counts = new Map();
@@ -167,8 +171,8 @@ function finalizeRows(rows, layoutIssues = []) {
   for (const [idx, row] of rows.entries()) {
     if (counts.get(row.qNum) > 1) continue; // Never choose one duplicate silently.
     if (isDeletion(row.revisionText)) { deletedNumbers.push(row.qNum); continue; }
-    const question = row.unsafe ? null : buildQuestionObject(row.qNum, row.questionText,
-      row.answerText, row.revisionText, row.revisionAns, idx);
+    const question = row.unsafe || !Number.isInteger(row.qNum) || row.qNum < 1 ? null : buildQuestionObject(row.qNum, row.questionText,
+      row.answerText, row.revisionText, row.revisionAns, idx, row.additionalAnswer);
     if (question) {
       question.revised = Boolean(row.revisionText || row.revisionAns);
       question.sourcePage = row.pageNum;
@@ -188,7 +192,8 @@ function finalizeRows(rows, layoutIssues = []) {
     ...layoutIssues,
   ].filter(Boolean);
   return { questions, missingNumbers, maxDetectedNumber, detectedNumbers, duplicateNumbers,
-    deletedNumbers, rejectedNumbers, warnings, sourceRowCount: rows.length };
+    deletedNumbers, rejectedNumbers, warnings, sourceRowCount: rows.length,
+    blocked: Boolean(missingNumbers.length || duplicateNumbers.length || rejectedNumbers.length || layoutIssues.length || maxDetectedNumber > 10000) };
 }
 
 function orderedText(parts) {
@@ -315,7 +320,7 @@ export function parseSpatialTablePages(pages) {
     }
     anchors.sort((a,b) => b.y-a.y);
     if (!anchors.length) {
-      if (items.length) layoutIssues.push(`第 ${page.pageNum} 頁無可定位題號；可能是跨頁續文，請人工確認，未自動合併。`);
+      layoutIssues.push(`第 ${page.pageNum} 頁無可定位題號；可能是跨頁續文或無文字頁，請人工確認，未自動合併。`);
       continue;
     }
     const rules = (page.rowRules || []).filter(r => r.x1 <= layout.idMax && r.x2 >= layout.ansMin)
@@ -331,6 +336,11 @@ export function parseSpatialTablePages(pages) {
     for (const item of body) {
       if (item.x < layout.idMax) continue;
       const candidates = anchors.filter(a => { const b=bounds(a); return item.y<=b.top && item.y>=b.bottom; });
+      if (candidates.length > 1) {
+        candidates.forEach(row => { row.unsafe = true; });
+        layoutIssues.push(`第 ${page.pageNum} 頁有文字同時落在多個題列，請人工確認。`);
+        continue;
+      }
       const row = candidates.length===1 ? candidates[0] :
         anchors.reduce((best,a) => Math.abs(a.y-item.y)<Math.abs(best.y-item.y) ? a:best);
       const {top,bottom} = bounds(row);
@@ -364,28 +374,41 @@ export function parseSpatialTablePages(pages) {
 
 export function parseQuestionsWithDiagnostics(rawText) {
   if (!rawText || !rawText.trim()) {
-    return { questions: [], missingNumbers: [], maxDetectedNumber: 0 };
+    return finalizeRows([], ['未找到可解析的文字內容。']);
   }
 
-  let normalized = normalizeChars(cleanPdfNoise(rawText)).replace(/\r\n/g, '\n');
+  let normalized = normalizeChars(cleanPdfNoise(rawText)).replace(/\r\n?/g, '\n');
 
-  const answerKeyMap = {};
-  const answerKeySectionMatch = normalized.match(/(?:標準答案|參考答案|解答區|答案表|附錄答案)\s*:?([\s\S]{6,})$/i);
+  const answerKeyMap = new Map(), ambiguousKeys = new Set(), keyIssues = [];
+  // Only a standalone answer-table header is a section, not inline 標準答案: B.
+  const answerKeySectionMatch = normalized.match(/(?:^|\n)[^\S\n]*(?:標準答案|參考答案|解答區|解答表|答案表|附錄答案)[^\S\n]*:?[^\S\n]*(?:\n|(?=\d{1,4}\s*[.、:)\-]))([\s\S]*)$/i);
   if (answerKeySectionMatch) {
     const keyBlock = answerKeySectionMatch[1];
     normalized = normalized.slice(0, answerKeySectionMatch.index);
-    const pairRegex = /(\d{1,4})\s*[.、:：)\-]\s*\(?([A-I1-9OX○✕])\)?/gi;
-    let m;
-    while ((m = pairRegex.exec(keyBlock)) !== null) {
-      const qNum = parseInt(m[1], 10);
-      answerKeyMap[qNum] = m[2].toUpperCase();
+    const pairRegex = /(\d{1,4})\s*[.、:：)\-]\s*(?:\(([A-I1-9OX○✕])\)|([A-I1-9OX○✕]))(?=\s|[,，;；]|$)/gi;
+    for (const m of keyBlock.matchAll(pairRegex)) {
+      const qNum = Number(m[1]);
+      if (answerKeyMap.has(qNum)) ambiguousKeys.add(qNum);
+      answerKeyMap.set(qNum, (m[2] || m[3]).toUpperCase());
     }
+    if (!answerKeyMap.size || keyBlock.replace(pairRegex, '').replace(/[\s,，;；]/g,'').length) keyIssues.push('答案表含無法辨識的內容，請修正後重新匯入。');
+    if (ambiguousKeys.size) keyIssues.push(`答案表含重複題號：${[...ambiguousKeys].join('、')}，請人工確認。`);
   }
 
-  normalized = normalized.replace(
-    /(?:(?<=\s[A-DOX○✕1-4])|(?<=\([A-D1-4]\))|(?<=\bAnswer)|(?<=\bAns)|(?<=[。．.?!？]))\s+(?=(?:第\s*)?\d{1,4}\s*[.、:：)\]]?\s*[^\s\)\]])/gi,
-    '\n'
-  );
+  // Keep a line-start answer prefix attached to its question number.
+  normalized = normalized.replace(/^[^\S\n]*([\(\[【][A-I1-9OX○✕][\)\]】])[^\S\n]+(?=(?:第\s*)?\d)/gim, '$1');
+  // Existing newlines already delimit blocks. Only consider an explicit next
+  // question marker for a same-line split; never split after the current line's
+  // initial question/option marker (e.g. "2. 1+1" or "(A) 2 m").
+  const startMarker = /^(?:[\(\[【][A-I1-9OX○✕][\)\]】]\s*)?(?:第\s*\d{1,4}\s*題|\(?\d{1,4}\)?\s*[.、:)\]]|Q\s*\d{1,4}\s*[.、:]?|\d{1,4})$/i;
+  const optionMarker = /^(?:\(\s*[A-I1-9]\s*\)|[A-I1-9][.、:)]|[①-⑨])$/i;
+  const inlineBoundary = /(?:(?<=\s[A-IOX○✕1-9])|(?<=\([A-I1-9]\))|(?<=\bAnswer)|(?<=\bAns)|(?<=[。．.?!？]))[^\S\n]+(?=(?:第\s*\d{1,4}\s*題|\d{1,4}\s*[.、:)\]](?!\d)|Q\s*\d{1,4}\s*[.、:])\s*[^\s\)\]])/gi;
+  normalized = normalized.split('\n').map(line => line.replace(inlineBoundary, (space, offset) => {
+    const before = line.slice(0, offset).trim();
+    // A parenthesized option label is not evidence of a question boundary.
+    if (startMarker.test(before) || optionMarker.test(before) || /\([A-I1-9]\)$/i.test(before)) return space;
+    return '\n';
+  })).join('\n');
 
   const lines = normalized
     .split('\n')
@@ -413,8 +436,14 @@ export function parseQuestionsWithDiagnostics(rawText) {
       detectedNum >= 1 &&
       detectedNum <= 9 &&
       /^\(\s*\d\s*\)/.test(line);
+    // A letter-labelled option followed by a bare number and units is an
+    // option, not a leading-answer question. Explicit numbered headings still
+    // use the normal question-start path.
+    const isNumericLetterOption = currentBlock && match && match[1] &&
+      /^[\(][A-I][\)]\s*\d/i.test(line) &&
+      (match[4] || match[5] || /^\([A-I]\)\s*\d+\.\d/i.test(line));
 
-    if (match && !isLikelyOptionNumber) {
+    if (match && !isLikelyOptionNumber && !isNumericLetterOption) {
       if (currentBlock) blocks.push(currentBlock);
       const leadingAns = match[1] ? match[1].toUpperCase() : null;
       currentBlock = {
@@ -428,43 +457,45 @@ export function parseQuestionsWithDiagnostics(rawText) {
   }
   if (currentBlock) blocks.push(currentBlock);
 
+  if (!blocks.length) keyIssues.push('未找到可定位的題號，請確認來源格式。');
+  const knownNumbers = new Set(blocks.map(block => block.qNum));
+  if ([...answerKeyMap.keys()].some(n => !knownNumbers.has(n))) keyIssues.push('答案表含無對應題目的題號，請人工確認。');
   return finalizeRows(blocks.map(block => ({
     qNum: block.qNum,
     questionText: block.rawLines.join(' ').replace(/\s+/g, ' ').trim(),
-    answerText: block.inlineAnswer || answerKeyMap[block.qNum] || '',
-    revisionText: '', revisionAns: '',
-  })));
+    answerText: block.inlineAnswer || '', additionalAnswer: answerKeyMap.get(block.qNum) || '',
+    unsafe: ambiguousKeys.has(block.qNum), revisionText: '', revisionAns: '',
+  })), keyIssues);
 }
 
 export function parseQuestionsFromText(rawText) {
-  return parseQuestionsWithDiagnostics(rawText).questions;
+  const result = parseQuestionsWithDiagnostics(rawText);
+  if (result.blocked) throw new Error('題庫有未確認的缺號、答案或版面異常；請查看解析診斷。');
+  return result.questions;
 }
 
 export function parseQuestionsFromJson(jsonText) {
-  const data = JSON.parse(jsonText);
+  // Accept one transport BOM at the start; do not rewrite question content.
+  const data = JSON.parse(typeof jsonText === 'string' ? jsonText.replace(/^\uFEFF/, '') : jsonText);
   const list = Array.isArray(data) ? data : data?.questions;
   if (!Array.isArray(list) || !list.length) throw new Error('JSON 必須包含非空 questions 陣列或題目陣列。');
-  const ids = new Set();
+  const ids = new Set(), sourceNumbers = new Set();
   return list.map((item, idx) => {
     const fail = () => { throw new Error(`JSON 第 ${idx + 1} 題：題幹、選項、答案或 ID 無效；未匯入任何題目。`); };
     if (!item || typeof item !== 'object') return fail();
     const question = item.question ?? item.title ?? item.stem;
     const options = item.options ?? item.choices;
     if (typeof question !== 'string' || !question.trim() || !Array.isArray(options) || options.length < 2 || options.length > 9 || options.some(o => typeof o !== 'string' || !o.trim())) return fail();
-    let answerIndex = item.answerIndex;
-    if (answerIndex === undefined) {
-      if (typeof item.answer === 'number') answerIndex = item.answer;
-      else if (typeof item.answer === 'string') {
-        const answer = normalizeChars(item.answer).trim().toUpperCase();
-        const isBoolean = options.length === 2 && TF_TRUE_SET.has(normalizeChars(options[0]).split(/[（(]/)[0].trim().toUpperCase()) && TF_FALSE_SET.has(normalizeChars(options[1]).split(/[（(]/)[0].trim().toUpperCase());
-        answerIndex = isBoolean && TF_TRUE_SET.has(answer) ? 0 : isBoolean && TF_FALSE_SET.has(answer) ? 1 : LETTER_TO_INDEX[answer];
-      }
-    }
-    if (!Number.isInteger(answerIndex) || answerIndex < 0 || answerIndex >= options.length) return fail();
-    const id = item.id ?? `q-json-${Date.now()}-${idx}`;
-    if (typeof id !== 'string' || !id.trim() || ids.has(id)) return fail();
-    ids.add(id);
-    return { id, sourceNumber: idx + 1, type: 'choice', question: question.trim(), options: options.map(o => o.trim()), answerIndex, explanation: String(item.explanation || '未提供詳細解析。').trim() };
+    const isBoolean = options.length === 2 && TF_TRUE_SET.has(normalizeChars(options[0]).split(/[（(]/)[0].trim().toUpperCase()) && TF_FALSE_SET.has(normalizeChars(options[1]).split(/[（(]/)[0].trim().toUpperCase());
+    const fromAnswer = typeof item.answer === 'number' ? item.answer : (answerIndexFor(item.answer, isBoolean) ?? answerIndexFor(item.answer, false));
+    const answerIndex = item.answerIndex === undefined ? fromAnswer : item.answerIndex;
+    if (!Number.isInteger(answerIndex) || answerIndex < 0 || answerIndex >= options.length || (Object.hasOwn(item, 'answer') && fromAnswer !== answerIndex)) return fail();
+    const id = Object.hasOwn(item, 'id') ? item.id : `q-json-${Date.now()}-${idx}`;
+    if (!isSafeQuestionId(id) || ids.has(id)) return fail();
+    const sourceNumber = Object.hasOwn(item, 'sourceNumber') ? item.sourceNumber : idx + 1;
+    if (!Number.isSafeInteger(sourceNumber) || sourceNumber < 1 || sourceNumbers.has(sourceNumber)) return fail();
+    ids.add(id); sourceNumbers.add(sourceNumber);
+    return { id, sourceNumber, type: 'choice', question: question.trim(), options: options.map(o => o.trim()), answerIndex, explanation: String(item.explanation || '未提供詳細解析。').trim() };
   });
 }
 

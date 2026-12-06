@@ -2,7 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { Coffee, MessageSquarePlus, ExternalLink, ShieldCheck } from 'lucide-react';
 import { KAIROS_CONFIG } from '../../config/links';
 
-export default function FooterBar() {
+export default function FooterBar({ onOpenHelp }) {
   const [showTipPopover, setShowTipPopover] = useState(false);
   const [showLegalModal, setShowLegalModal] = useState(false);
   const popoverRef = useRef(null);
@@ -22,6 +22,11 @@ export default function FooterBar() {
       <footer className="mt-auto border-t border-zinc-200 bg-white/70 py-5 backdrop-blur-sm dark:border-zinc-800 dark:bg-obsidian-surface/70">
         <div className="mx-auto flex max-w-5xl flex-col items-center justify-between gap-4 px-4 sm:flex-row sm:px-6">
           <div className="flex flex-wrap items-center justify-center gap-3 text-xs text-slateink dark:text-zinc-400 sm:justify-start">
+            {onOpenHelp && (
+              <button type="button" onClick={onOpenHelp} className="hover:text-gold hover:underline" aria-haspopup="dialog">
+                使用說明與 FAQ
+              </button>
+            )}
             <span className="font-semibold text-charcoal dark:text-zinc-200">{KAIROS_CONFIG.brandName}</span>
             <span className="font-mono text-[11px] text-zinc-400">{KAIROS_CONFIG.version}</span>
             <span>·</span>

@@ -21,7 +21,7 @@
 - 第二階段才依需求評估 Supabase 或 Cloudflare 後端。任何後端選型須另行決策。
 
 ## 不可跨越的範圍
-- 本次不得部署、變更正式金流或新增前端測試後門。
+- 使用者已於 2026-12-06 授權測試通過後上傳 GitHub 並自動發布既有 Cloudflare Worker；正式金流、授權與前端測試後門仍不得變更。
 - 禁止 VITE_DEV_MASTER_KEY、網址 unlock、localStorage 授權、前端雜湊金鑰等解鎖方案。
 - 雲端與 AI 付費資源須由後端驗證身分與權限，未經核准不得接入。
 - 題庫與企業機密不得加入測試、公開版本、雲端或 AI；測試僅使用合成資料。
@@ -32,4 +32,5 @@
 `npm ci`、`npm test`、`npm run build`。瀏覽器測試先啟動 `npm run dev -- --host 127.0.0.1`，再執行 `npm run test:browser`。
 
 ## 版本與交付
-每批修改交付必須遞增版本（目前 v1.7.2），同步 package.json、lockfile；頁尾由 package.json 讀取版本。只交付相對上一個已套用版本的增量檔案，由使用者自行發布。不得代為部署。
+每批修改必須遞增版本（目前 v1.7.24），同步 package.json、lockfile；頁尾由 package.json 讀取版本。完整基線以 GitHub main 與發布紀錄管理，不再以手動 ZIP 為主要流程。發布前執行 npm run release:check，確認通過後以保留歷史的提交更新 main，由既有 Cloudflare Workers Git 連線部署。不得包含真實題庫、私人資料、秘密、node_modules 或測試產物。發布後核對正式站頁尾與 /release.json 的版本及 commit；失敗不得宣稱完成，保留原站與回復 commit。不得強推覆蓋他人更新。
+

@@ -1,0 +1,10 @@
+import {chromium} from 'playwright';
+import assert from 'node:assert/strict';
+const browser=await chromium.launch({headless:true,...(process.env.BROWSER_EXE?{executablePath:process.env.BROWSER_EXE}:{})});
+try{for(const width of [320,390,1440])for(const [name,separator] of [['LF','\n'],['CRLF','\r\n'],['CR','\r']]){
+ const page=await browser.newPage({viewport:{width,height:900}});const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto(process.env.BASE_URL||'http://127.0.0.1:5173');const button=name=>page.getByRole('button',{name,exact:true});await button('匯入 PDF / 題庫建立專案').click();
+ const input=page.locator('input[accept=".pdf,.json,.txt"]');const file=lines=>({name:`synthetic-${name}.txt`,mimeType:'text/plain',buffer:Buffer.from(lines.join(separator))});
+ await input.setInputFiles(file(['1. Synthetic color? (A) Amber (B) Blue','答案表','1. B']));await page.getByText('成功切分',{exact:false}).waitFor();assert.equal(await button('建立考試工作區分頁').isDisabled(),false);
+ if(name==='CR'){await input.setInputFiles(file(['1. Synthetic color? (A) Amber (B) Blue 答案: A','答案表','1. B']));await page.getByText(/已阻擋建立工作區|未能識別可靠的題目/).waitFor();assert.equal(await button('建立考試工作區分頁').isDisabled(),true);assert.equal(await page.evaluate(async()=>(await(await import('/src/utils/storage.js')).getAllProjects()).length),0);await input.setInputFiles(file(['1. Synthetic color? (A) Amber (B) Blue','答案表','1. B']));await page.getByText('成功切分',{exact:false}).waitFor();}
+ await button('建立考試工作區分頁').click();await page.getByRole('button',{name:/^B\s*Blue$/}).waitFor();const saved=await page.evaluate(async()=>(await(await import('/src/utils/storage.js')).getAllProjects())[0]);assert.deepEqual(saved.questions.map(q=>[q.question,q.options,q.answerIndex]),[['Synthetic color?',['Amber','Blue'],1]]);assert.deepEqual(errors,[]);console.log(`PASS TXT ${name} ${width}px: real file upload/preview/create preserves content and answer${name==='CR'?', conflicting key blocked':''}`);await page.close();
+}}finally{await browser.close();}

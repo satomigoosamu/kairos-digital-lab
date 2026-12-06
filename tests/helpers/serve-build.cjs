@@ -1,0 +1,42 @@
+const { chromium } = require('playwright');
+const { resolve } = require('node:path');
+const { readdirSync } = require('node:fs');
+const { build } = require('esbuild');
+const bundles = new Map();
+const worker = readdirSync(resolve('dist/assets')).find(file => /^pdf\.worker.*\.mjs$/.test(file));
+
+function bundle(pathname) {
+  if (!bundles.has(pathname)) {
+    bundles.set(pathname, build({
+      entryPoints: [resolve(`.${pathname}`)], bundle: true, write: false, format: 'esm',
+      plugins: [{ name: 'worker-asset', setup(api) {
+        api.onResolve({ filter: /pdf\.worker\.min\.mjs\?url$/ }, () => ({ path: 'worker', namespace: 'worker-url' }));
+        api.onLoad({ filter: /.*/, namespace: 'worker-url' }, () => ({ contents: `export default ${JSON.stringify(`/assets/${worker}`)}` }));
+      } }],
+    }).then(result => result.outputFiles[0].text));
+  }
+  return bundles.get(pathname);
+}
+
+async function serveBuild(target) {
+  await target.route('https://kdl.test/**', async route => {
+    const pathname = new URL(route.request().url()).pathname;
+    if (pathname === '/') return route.fulfill({ path: resolve('dist/index.html') });
+      if (/^\/src\/utils\/[\w.-]+\.js$/.test(pathname)) {
+        return route.fulfill({ contentType: 'text/javascript', body: await bundle(pathname) });
+      }
+    if (!/^\/assets\/[\w.-]+$/.test(pathname)) return route.fulfill({ status: 404 });
+    return route.fulfill({ path: resolve(`dist${pathname}`) });
+  });
+  return target;
+}
+
+const launch = chromium.launch.bind(chromium);
+chromium.launch = async (...args) => {
+  const browser = await launch(...args);
+  for (const method of ['newContext', 'newPage']) {
+    const open = browser[method].bind(browser);
+    browser[method] = async (...options) => serveBuild(await open(...options));
+  }
+  return browser;
+};

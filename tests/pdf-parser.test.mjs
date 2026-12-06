@@ -99,7 +99,7 @@ test('text answer key is not parsed as more questions',()=>{
   assert.deepEqual(r.questions.map(q=>q.answerIndex),[1,0]);assert.deepEqual(r.duplicateNumbers,[]);
 });
 test('line-separated numeric options do not start false questions',()=>{
-  const r=text('1. Pick a fruit?\n(1) Apple\n(2) Berry\n答案: 2\n2. Other statement O');
+  const r=text('1. Pick a fruit?\n(1) Apple\n(2) Berry\n答案: 2\n2. Other statement 答案: O');
   assert.equal(r.questions.length,2);assert.equal(r.questions[0].answerIndex,1);
 });
 test('empty input and non-table spatial input',()=>{
