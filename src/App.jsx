@@ -39,7 +39,7 @@ const AI_TOOLS = toolsForDomain('ai');
 const StudyWorkspace = getModuleComponent('study');
 const MorseWorkspace = getModuleComponent('morse-lab');
 const FocusTimer = getModuleComponent('g17-focus');
-const TextWorkspace = getModuleComponent('text-lab');
+const CATALOG_TOOLS = Object.freeze({ text: getModuleComponent('text-lab'), inspection: getModuleComponent('inspection') });
 const HelpCenterWorkspace = getModuleComponent('help-center');
 
 export default function App() {
@@ -47,6 +47,7 @@ export default function App() {
   const [projects, setProjects] = useState([]);
   const [toolLaunch, setToolLaunch] = useState(null);
   const [morseReload, setMorseReload] = useState(0);
+  const CatalogTool = toolLaunch?.domain === 'catalog' && Object.hasOwn(CATALOG_TOOLS,toolLaunch.toolId) ? CATALOG_TOOLS[toolLaunch.toolId] : null;
   const isMorseActive = activeDomain === 'study' && toolLaunch?.toolId === 'morse';
   const isStudyWorkspace = activeDomain === 'study' && !isMorseActive;
   const [activeTabId, setActiveTabId] = useState(null);
@@ -368,9 +369,9 @@ export default function App() {
 
       {preferenceWarning && <p role="status" className="mx-auto w-full max-w-5xl px-4 py-3 text-sm text-slateink dark:text-zinc-300">{preferenceWarning}</p>}
       <main className="flex-1">
-        {activeDomain === 'catalog' && (toolLaunch?.toolId === 'text' ? (
-          <Suspense fallback={<p role="status">載入文字工具…</p>}>
-            <TextWorkspace onBack={() => { handleSelectDomain('catalog'); catalogButton.current?.focus(); }} />
+        {activeDomain === 'catalog' && (CatalogTool ? (
+          <Suspense fallback={<p role="status">載入工具…</p>}>
+            <CatalogTool onBack={() => { handleSelectDomain('catalog'); catalogButton.current?.focus(); }} />
           </Suspense>
         ) : <ModuleCenter onOpenModule={handleOpenModule} />)}
         {activeDomain === 'workbench' && <Workbench onBrowseModules={() => handleSelectDomain('catalog')} onOpenModule={handleOpenModule} projectCount={projects.length} maxFreeProjects={MAX_FREE_PROJECTS} />}

@@ -9,7 +9,7 @@ test('task shortcuts resolve to one existing tool and still respect category',()
  assert.deepEqual(ids(searchModules('算折扣','learning')),[]);
 });
 test('catalog lists implemented workspace tools only and every tool has a description',()=>{
- assert.equal(CATALOG_MODULES.length,9);assert.ok(CATALOG_MODULES.every(m=>m.surface==='workspace' && m.status==='implemented' && MODULE_DETAILS[m.id]?.description));assert.ok(!ids(searchModules()).includes('help-center'));
+ assert.equal(CATALOG_MODULES.length,10);assert.ok(CATALOG_MODULES.every(m=>m.surface==='workspace' && m.status==='implemented' && MODULE_DETAILS[m.id]?.description));assert.ok(!ids(searchModules()).includes('help-center'));
 });
 test('search normalizes whitespace, case and full-width characters',()=>{
  assert.deepEqual(ids(searchModules('  ＰＲＯＭＰＴ   ')),['ai-question-bank','g20-prompt']);
@@ -17,13 +17,14 @@ test('search normalizes whitespace, case and full-width characters',()=>{
  assert.deepEqual(ids(searchModules('PDF')),['study']);
 });
 test('category and multiword queries intersect, without changing registry order',()=>{
- assert.deepEqual(ids(searchModules('','engineering')),['engineering-legacy','g18-converter','g19-calculator']);
+ assert.deepEqual(ids(searchModules('','engineering')),['engineering-legacy','g18-converter','g19-calculator','inspection']);
  assert.deepEqual(ids(searchModules('AI prompt','ai-productivity')),['ai-question-bank','g20-prompt']);
  assert.deepEqual(searchModules('PDF','engineering'),[]);
  assert.deepEqual(ids(searchModules('文字比對','documents')),['text-lab']);
+ assert.deepEqual(ids(searchModules('巡檢','engineering')),['inspection']);
 });
 test('empty categories and unmatched or special-character queries return safe empty results',()=>{
  for (const category of ['administration','unknown']) assert.deepEqual(searchModules('',category),[]);
  for (const query of ['[.*]','<script>','not-an-existing-tool']) assert.deepEqual(searchModules(query),[]);
- assert.equal(searchModules('   ').length,9);
+ assert.equal(searchModules('   ').length,10);
 });

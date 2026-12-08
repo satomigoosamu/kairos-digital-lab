@@ -35,6 +35,9 @@ export const MODULES = Object.freeze([
   define('g20-prompt', 'Prompt 範本', 'ai-productivity', 'ai', 'prompt', ['G20'], 'active-only', []),
   define('g17-focus', '番茄鐘', 'productivity', 'focus', null, ['G17'], 'keep-mounted', []),
   define('text-lab', '文字整理與比對', 'documents', 'catalog', 'text', ['KDL-TEXT-001'], 'active-only', []),
+  define('inspection', '現場巡檢與交接', 'engineering', 'catalog', 'inspection', ['KDL-INSPECT-001'], 'active-only', [
+    Object.freeze({ kind: 'localStorage', key: 'kdl.inspection.v1', version: 1, backup: false }),
+  ]),
   define('help-center', '使用說明與 FAQ', null, 'support', null, ['G11', 'G12'], 'global-dialog', []),
 ]);
 
