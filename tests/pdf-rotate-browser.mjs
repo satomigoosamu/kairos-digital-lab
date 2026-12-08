@@ -41,6 +41,20 @@ try{
   assert.ok(await radio('指定頁面').isChecked());
   await file.setInputFiles(scan);
   assert.ok(await btn('旋轉').isDisabled());
+  assert.equal(await p.getByLabel('預覽頁碼',{exact:true}).count(),0);
+  await btn('預覽原檔').click();
+  const previewPage=p.getByLabel('預覽頁碼',{exact:true});
+  const firstPreview=p.getByRole('img',{name:'原檔第 1 頁預覽',exact:true});
+  await firstPreview.waitFor();
+  await previewPage.selectOption('3');
+  const thirdPreview=p.getByRole('img',{name:'原檔第 3 頁預覽',exact:true});
+  await thirdPreview.waitFor();
+  const size=await thirdPreview.evaluate(async img=>{await img.decode();return [img.naturalWidth,img.naturalHeight];});
+  assert.deepEqual(size,[640,560]);
+  if(process.env.KDL_PREVIEW_EVIDENCE)await p.screenshot({path:process.env.KDL_PREVIEW_EVIDENCE,fullPage:true});
+  await btn('收起原檔預覽').click();
+  assert.equal(await thirdPreview.count(),0);
+
   async function runDownload(angles){
    await btn('旋轉').click();
    const [d]=await Promise.all([p.waitForEvent('download'),btn('下載 PDF').click()]);
@@ -72,15 +86,29 @@ try{
    assert.equal(await btn('下載 PDF').count(),0);
   }
   await range.fill('2');
+  await btn('預覽原檔').click();
+  await firstPreview.waitFor();
   await file.setInputFiles({name:'locked.pdf',mimeType:'application/pdf',buffer:Buffer.from(encryptedBase64,'base64')});
+  assert.equal(await firstPreview.count(),0);
+  await btn('預覽原檔').click();
+  await p.getByRole('alert').filter({hasText:'有密碼'}).waitFor();
+  assert.equal(await firstPreview.count(),0);
+  await btn('收起原檔預覽').click();
   await btn('旋轉').click();
   await p.getByRole('alert').filter({hasText:'加密保護'}).waitFor();
   assert.equal(await btn('下載 PDF').count(),0);
   await btn('擷取頁面').click();
   assert.equal(await p.getByRole('alert').count(),0);
+  await file.setInputFiles(scan);
+  await btn('預覽原檔').click();
+  await firstPreview.waitFor();
+  await btn('合併 PDF').click();
+  assert.equal(await firstPreview.count(),0);
+  assert.equal(await btn('預覽原檔').count(),0);
+
   assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   assert.deepEqual(errors,[]); assert.deepEqual(outbound,[]);
-  console.log(`PASS PDF rotate ${wk?'WebKit':'Chromium'} ${width}px: full-width range, right/left/180°, order/dimensions, malformed range and encrypted refusal, no stale or upload`);
+  console.log(`PASS PDF rotate ${wk?'WebKit':'Chromium'} ${width}px: full-width range, right/left/180°, original page preview, order/dimensions, malformed range and encrypted refusal, no stale or upload`);
   await p.close();
  }
 }finally{await browser.close();}

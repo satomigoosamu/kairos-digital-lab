@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ArrowDown, ArrowLeft, ArrowUp, Download } from 'lucide-react';
+import PdfPagePreview from './PdfPagePreview';
 import { PDF_PAGE_LIMITS, PdfPagesError, validatePdfBatch } from './pdfPages.mjs';
 
 const secondary = 'inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-zinc-300 px-3 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-gold disabled:opacity-40 dark:border-zinc-700';
@@ -21,6 +22,7 @@ export default function PdfPagesWorkspace({ onBack }) {
   const needsRanges = mode === 'extract' || (mode === 'rotate' && !allPages);
   const [result, setResult] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [previewOpen,setPreviewOpen] = useState(false);
   const [error, setError] = useState('');
 
   useEffect(() => {
@@ -43,6 +45,7 @@ export default function PdfPagesWorkspace({ onBack }) {
     clearResult();
     setMode(value);
     setEntries([]);
+    setPreviewOpen(false);
     setRanges('');
     setAllPages(false);
     setRotation(90);
@@ -54,6 +57,7 @@ export default function PdfPagesWorkspace({ onBack }) {
     if (!files.length) return;
     clearResult();
     setEntries([]);
+    setPreviewOpen(false);
     if (files.length > PDF_PAGE_LIMITS.files) {
       setError('一次最多處理 6 份 PDF。');
       return;
@@ -134,6 +138,11 @@ export default function PdfPagesWorkspace({ onBack }) {
           </div>}
         </li>)}
       </ol>}
+      {mode !== 'merge' && entries.length === 1 && <>
+        <button type="button" className={secondary} aria-expanded={previewOpen}
+          onClick={()=>setPreviewOpen(value=>!value)}>{previewOpen?'收起原檔預覽':'預覽原檔'}</button>
+        {previewOpen&&<PdfPagePreview file={entries[0].file}/>}
+      </>}
       {mode === 'rotate' && <fieldset className="space-y-2">
         <legend className="text-sm font-semibold">旋轉範圍</legend>
         <div className="flex flex-wrap gap-2">
