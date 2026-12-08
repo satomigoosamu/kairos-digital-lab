@@ -22,8 +22,9 @@ function Diagram({path}){
 }
 function Course({value,onChange,id='course'}){return <label>學習範圍 <select id={id} value={value} onChange={e=>onChange(Number(e.target.value))}>{COURSE_GROUPS.map((g,i)=><option key={g} value={i}>{i+1}｜{g}</option>)}</select></label>}
 export default function MorseWorkspace({theme, onExit, onReload}){
- const ref=useRef(null),request=useRef(null),invoking=useRef(null),answerRef=useRef(null),heading=useRef(null);
+ const ref=useRef(null),request=useRef(null),invoking=useRef(null),answerRef=useRef(null),heading=useRef(null),nextRef=useRef(null),settingsToggle=useRef(null),lastPlay=useRef(null),stopRef=useRef(null);
  const [v,setV]=useState(null),[mode,setMode]=useState('learn'),[phase,setPhase]=useState('idle'),[notice,setNotice]=useState(''),[other,setOther]=useState(false),[answer,setAnswer]=useState(''),[inputError,setInputError]=useState('');
+ const [settingsOpen,setSettingsOpen]=useState(false);
  const ready=v!==null;
  useEffect(()=>{if(ready)heading.current?.focus()},[ready]);
  const refresh=l=>setV(l.view());
@@ -52,8 +53,9 @@ export default function MorseWorkspace({theme, onExit, onReload}){
    setV(next);return result;
  };
  function go(next){setMode(next);setNotice('');setAnswer('');setInputError('');act(l=>{if(['encode','decode','listen'].includes(next)){l.switchMode('practice');const p=l.view().practice;if(p.mode!==next)l.selectPractice({mode:next,stage:p.stage,review:p.review})}else l.switchMode(next)})}
- async function play(target){
+ async function play(target,control){
    const l=ref.current;if(!l)return;
+   lastPlay.current=control;
    const own={};
    request.current=own;invoking.current=own;
    setPhase('starting');
@@ -62,6 +64,7 @@ export default function MorseWorkspace({theme, onExit, onReload}){
    const outcome=await pending;
    if(ref.current!==l||request.current!==own)return;
    request.current=null;
+   if(document.activeElement===stopRef.current)lastPlay.current?.focus();
    const final=outcome==='cancelled'?'idle':FINAL_PHASE[outcome]??(l.view().audio.error==='AUDIO_LIMIT'?'limit':'error');
    refresh(l);setPhase(final);
  }
@@ -77,56 +80,71 @@ export default function MorseWorkspace({theme, onExit, onReload}){
    if(type==='up'&&source==='pointer'&&event.currentTarget.hasPointerCapture(id))event.currentTarget.releasePointerCapture(id);
  };
  const selectPractice=patch=>{setAnswer('');setInputError('');act(l=>{const p=l.view().practice;return l.selectPractice({mode:p.mode,stage:p.stage,review:p.review,...patch})})};
- const stop=<button type="button" onClick={()=>{
-   const wasActive=!!request.current || ref.current?.view().keyer.pressed;
-   act(l=>l.stop());if(wasActive)setPhase('stopped');
+ const stop=(phase==='starting'||phase==='playing')&&<button className="morse-stop" ref={stopRef} type="button" onClick={()=>{
+   const fromStop=document.activeElement===stopRef.current;
+   act(l=>l.stop());setPhase('stopped');
+   if(fromStop)lastPlay.current?.focus();
  }}>停止播放</button>;
+ const playButton=(label,target,disabled=false)=><button type="button" className="morse-play" disabled={disabled} onClick={e=>void play(target,e.currentTarget)}>{label}</button>;
  if(!v)return <p role="status">載入中</p>;
  const group=GROUPS.find(([,m])=>m.includes(mode)),p=v.practice,b=v.board,tree=mode==='tree'?v.tree:v.keyer,c=v.conversion;
  const signal=mode==='key'&&v.keyer.pressed?'keying':phase;
  const signalBadge=<p id="audio-status" className="morse-signal" data-signal={signal} role="status" aria-atomic="true"><span>{SIGNAL_TEXT[signal]}</span></p>;
  const showNearButtons=mode==='learn'||mode==='board'||mode==='convert';
  const msg=b.mode==='free'?b.free:b.practice, found=BACK[b.path]??'', complete=b.mode==='practice'&&msg===b.target;
+ const canSpace=!complete&&!b.path&&msg.length>0&&msg.length<80&&!msg.endsWith(' ')&&(b.mode==='free'||b.target[msg.length]===' ');
+ const storageWarning=other||['conflict','read_failed','write_failed','clear_failed','invalid'].includes(v.persistence);
  const boardSignal=x=>board({type:'signal',token:x});
  return <section className={'morse '+(theme==='dark'?'dark':'')} aria-label="摩斯電碼">
- <header><h1 tabIndex={-1} ref={heading}>摩斯電碼</h1><button type="button" onClick={onExit}>返回模組中心</button></header>
+ <header><h1 tabIndex={-1} ref={heading}>摩斯電碼</h1><div className="morse-header-actions">
+ <button className="morse-quiet" type="button" onClick={onExit}>返回模組中心</button>
+ <button className="morse-quiet" type="button" ref={settingsToggle} aria-expanded={settingsOpen} aria-controls="morse-settings" onClick={()=>setSettingsOpen(x=>!x)}>設定</button></div></header>
+ <section id="morse-settings" className="morse-settings" aria-label="摩斯電碼設定" hidden={!settingsOpen} onKeyDown={e=>{if(e.key==='Escape'){e.preventDefault();setSettingsOpen(false);settingsToggle.current?.focus();}}}>
+ <label>速度 {v.settings.wpm} WPM<input type="range" min="5" max="20" value={v.settings.wpm} onChange={e=>act(l=>l.configure({wpm:+e.target.value}))}/></label>
+ <label>音量 {Math.round(v.settings.volume*100)}%<input type="range" min="0" max="100" value={Math.round(v.settings.volume*100)} onChange={e=>act(l=>l.configure({volume:+e.target.value/100}))}/></label>
+ <p id="storage-status" role="status">{other?'其他分頁曾更新紀錄。 ':''}{STAT[v.persistence]??v.persistence}</p>
+ <details className="morse-secondary"><summary>本機紀錄管理</summary>
+ <div className="line"><button onClick={()=>{setOther(false);act(l=>l.save())}}>重試儲存</button><button onClick={()=>{if(window.confirm('重載會捨棄未儲存的內容，繼續？'))onReload()}}>重新載入</button><button onClick={()=>{if(window.confirm('確定清除摩斯電碼的本機紀錄及設定？')){const r=act(l=>l.clear(true));if(r?.status==='cleared'){setOther(false);setAnswer('');setInputError('')}}}}>清除紀錄</button></div></details>
+ </section>
+ {!settingsOpen&&storageWarning&&<p className="morse-storage-warning" role="status">{other?'其他分頁曾更新紀錄。':STAT[v.persistence]} 請到設定查看。</p>}
  <nav aria-label="主模式">{GROUPS.map(([title,sub])=><button key={title} aria-pressed={group[0]===title} onClick={()=>go(sub[0])}>{title}</button>)}</nav>
  {group[1].length>1&&<nav aria-label="子模式">{group[1].map(m=><button key={m} aria-pressed={m===mode} onClick={()=>go(m)}>{LABEL[m]}</button>)}</nav>}
  <article>
  <div className="morse-mode-head"><h2>{LABEL[mode]}</h2>
  {!showNearButtons&&signalBadge}</div>
- {mode==='learn'&&<><Course value={v.stage} onChange={stage=>act(l=>l.selectLesson(stage))}/><div className="line">{v.lesson.map(x=><button aria-label={x.character} aria-pressed={x.character===v.selected} key={x.character} onClick={()=>act(l=>l.selectCharacter(x.character))}>{x.character}</button>)}</div><output id="learn">{v.selected} {FORMAT(MORSE[v.selected])}</output><div className="line"><button onClick={()=>void play()}>播放字元</button>{signalBadge}</div></>}
+ {mode==='learn'&&<><Course value={v.stage} onChange={stage=>act(l=>l.selectLesson(stage))}/><div className="line">{v.lesson.map(x=><button aria-label={x.character} aria-pressed={x.character===v.selected} key={x.character} onClick={()=>act(l=>l.selectCharacter(x.character))}>{x.character}</button>)}</div><output id="learn">{v.selected} {FORMAT(MORSE[v.selected])}</output><div className="line morse-playback" role="group" aria-label="播放控制">{playButton("播放字元")}{stop}{signalBadge}</div></>}
  {['tree','key'].includes(mode)&&<>
  {mode==='key'&&<button id="hold" type="button" aria-pressed={tree.pressed} onKeyDown={e=>key('down',e,'keyboard')} onKeyUp={e=>key('up',e,'keyboard')} onPointerDown={e=>key('down',e,'pointer')} onPointerUp={e=>key('up',e,'pointer')} onPointerCancel={()=>act(l=>l.stop())} onLostPointerCapture={()=>{if(ref.current?.view().keyer.pressed)act(l=>l.stop())}} onBlur={()=>{if(ref.current?.view().keyer.pressed)act(l=>l.stop())}}>按住發報（空白鍵）</button>}
  <div className="line"><button aria-label="短音" onClick={()=>act(l=>mode==='tree'?l.tree('append','.'):l.key('append','.'))}>·</button><button aria-label="長音" onClick={()=>act(l=>mode==='tree'?l.tree('append','-'):l.key('append','-'))}>−</button><button onClick={()=>act(l=>mode==='tree'?l.tree('undo'):l.key('undo'))}>退格</button><button onClick={()=>act(l=>mode==='tree'?l.tree('clear'):l.key('clear'))}>重置</button></div>
- <output id="signal">{FORMAT(tree.code)||'—'}</output><output id="letter">{tree.letter||'—'}</output><button disabled={!tree.letter} onClick={()=>void play()}>播放字元</button></>}
+ <output id="signal">{FORMAT(tree.code)||'—'}</output><output id="letter">{tree.letter||'—'}</output><div className="line morse-playback" role="group" aria-label="播放控制">{playButton("播放字元",undefined,!tree.letter)}{stop}</div></>}
  {mode==='board'&&<>
  <div className="line"><button aria-pressed={b.mode==='free'} onClick={()=>board({type:'mode',mode:'free'})}>自由編譯</button><button aria-pressed={b.mode==='practice'} onClick={()=>board({type:'mode',mode:'practice'})}>電路板練習</button></div>
  {b.mode==='practice'&&<><p id="target" aria-label="練習目標">{[...b.target].map((x,i)=><span key={i} className={i<msg.length?'done':i===msg.length?'current':''}>{x}</span>)}</p><p id="board-score">{b.hits}/{b.attempts} 字母正確</p><p role="status">{b.feedback==='retry'?'字母不符，請重試。':b.feedback==='correct'?'正確。':''}</p></>}
- <Diagram path={b.path}/><output id="board-path">{FORMAT(b.path)||'—'} {found}</output>
- <div className="line"><button aria-label="電路板短音" disabled={complete} onClick={()=>boardSignal('.')}>·</button><button aria-label="電路板長音" disabled={complete} onClick={()=>boardSignal('-')}>−</button><button disabled={!found||complete} onClick={()=>board({type:'commit'})}>確認字母</button><button onClick={()=>board({type:'space'})}>單字空格</button><button onClick={()=>board({type:'undo'})}>訊號退格</button><button onClick={()=>board({type:'reset'})}>重置路徑</button></div>
+ <output id="board-path">{FORMAT(b.path)||'—'} {found}</output>
+ <div className="morse-board-keys" role="group" aria-label="輸入摩斯訊號"><button aria-label="電路板短音" disabled={complete||msg.length>=80} onClick={()=>boardSignal('.')}>· <span>點</span></button><button aria-label="電路板長音" disabled={complete||msg.length>=80} onClick={()=>boardSignal('-')}>− <span>劃</span></button></div>
+ <div className="line"><button className="morse-primary" disabled={!found||complete||msg.length>=80} onClick={()=>board({type:'commit'})}>確認字母</button><button className="morse-quiet" disabled={!canSpace} onClick={()=>board({type:'space'})}>單字空格</button><button className="morse-quiet" disabled={!b.path} onClick={()=>board({type:'undo'})}>訊號退格</button></div>
+ <Diagram path={b.path}/>
  {b.mode==='free'&&<label>直接選字<select id="lookup" value={found} onChange={e=>board({type:'lookup',letter:e.target.value})}><option value="">選擇 A–Z</option>{LETTERS.map(x=><option key={x}>{x}</option>)}</select></label>}
- <output id="board-text">{msg||'尚未輸入'}</output><output id="board-code">{FORMAT(b.code)}</output>{signalBadge}
- <div className="line"><button disabled={!msg.trim()} onClick={()=>void copy('text')}>複製文字</button><button disabled={!b.code} onClick={()=>void copy('code')}>複製電碼</button><button disabled={!b.path} onClick={()=>void play('path')}>播放路徑</button><button disabled={!b.code} onClick={()=>void play()}>播放整段</button>{b.mode==='free'&&<><button disabled={!msg||!!b.path} onClick={()=>board({type:'delete'})}>刪除上一字元</button><button disabled={!msg} onClick={()=>{if(window.confirm('確定清空本段訊息？'))board({type:'clear',confirmed:true})}}>清空訊息</button></>}{complete&&<button onClick={()=>board({type:'next'})}>下一個板上任務</button>}</div></>}
+ <section className="morse-board-result" aria-label="電路板結果"><output id="board-text">{msg||'尚未輸入'}</output><output id="board-code">{FORMAT(b.code)}</output>
+ {complete&&<button className="morse-primary" onClick={()=>board({type:'next'})}>下一個板上任務</button>}
+ <div className="line morse-playback" role="group" aria-label="播放控制">{b.path&&playButton('播放路徑','path')}{b.code&&playButton('播放整段')}{stop}{signalBadge}</div>
+ {msg.trim()&&<div className="line"><button className="morse-quiet" onClick={()=>void copy('text')}>複製文字</button><button className="morse-quiet" disabled={!b.code} onClick={()=>void copy('code')}>複製電碼</button></div>}</section>
+ <details className="morse-secondary"><summary>更多操作</summary><div className="line">
+ <button disabled={!b.path} onClick={()=>board({type:'reset'})}>重置路徑</button>{b.mode==='free'&&<><button disabled={!msg||!!b.path} onClick={()=>board({type:'delete'})}>刪除上一字元</button><button disabled={!msg} onClick={()=>{if(window.confirm('確定清空本段訊息？'))board({type:'clear',confirmed:true})}}>清空訊息</button></>}</div></details></>}
  {['encode','decode','listen'].includes(mode)&&<>
  <Course id="practice-course" value={p.stage} onChange={stage=>selectPractice({stage})}/><label><input type="checkbox" checked={p.review} onChange={e=>selectPractice({review:e.target.checked})}/> 先練錯題</label>
- <p id="question">{p.question.audio?'聽音辨識':p.question.character??FORMAT(p.question.code)}</p>{mode==='listen'&&<button onClick={()=>void play()}>播放題目</button>}
- <form onSubmit={e=>{e.preventDefault();const z=act(l=>l.submit(answer));setInputError(z?.status==='INVALID'?'請輸入有效的單一答案。':z?.status==='LIMIT'?'統計已達上限。':'')}}>
+ <p id="question">{p.question.audio?'聽音辨識':p.question.character??FORMAT(p.question.code)}</p>{mode==='listen'&&<div className="line morse-playback" role="group" aria-label="播放控制">{playButton('播放題目')}{stop}</div>}
+ <form onSubmit={e=>{e.preventDefault();const z=act(l=>l.submit(answer));setInputError(z?.status==='INVALID'?'請輸入有效的單一答案。':z?.status==='LIMIT'?'統計已達上限。':'');if(z?.status==='SCORED')requestAnimationFrame(()=>nextRef.current?.focus())}}>
  <label>答案<input id="answer" ref={answerRef} maxLength={mode==='encode'?16:4} value={answer} disabled={!!p.feedback} onChange={e=>setAnswer(e.target.value)}/></label>
- <button type="submit" disabled={!!p.feedback}>提交</button><button type="button" disabled={!p.feedback} onClick={()=>{if(act(l=>l.next())){setAnswer('');setInputError('');requestAnimationFrame(()=>answerRef.current?.focus())}}}>下一題</button>
+ <div className="morse-practice-action">{p.feedback?<button key="next" className="morse-primary" ref={nextRef} type="button" onClick={()=>{if(act(l=>l.next())){setAnswer('');setInputError('');requestAnimationFrame(()=>answerRef.current?.focus())}}}>下一題</button>:<button key="submit" className="morse-primary" type="submit">提交</button>}</div>
  </form><p id="feedback" role="status">{p.feedback?(p.feedback.correct?'正確。':'再試下一題。')+' 正解：'+FORMAT(p.feedback.answer):inputError}</p><p id="stats">{p.stats.correct}/{p.stats.attempted} 題正確{p.suggestAdvance?' · 可進下一階段':''}</p><p>易錯字元：{v.review.map(x=>x.character).join('、')||'目前沒有'}</p></>}
  {mode==='convert'&&<>
- <label>轉換方向 <select value={c.direction} onChange={e=>act(l=>l.edit(e.target.value,''))}><option value="to">文字轉電碼</option><option value="from">電碼轉文字</option></select></label>
+ <label>轉換方向 <select value={c.direction} onChange={e=>{setNotice('');act(l=>l.edit(e.target.value,''))}}><option value="to">文字轉電碼</option><option value="from">電碼轉文字</option></select></label>
  <label>輸入<textarea id="convert-input" maxLength={c.maxLength} value={c.input} onChange={e=>{setNotice('');act(l=>l.edit(c.direction,e.target.value))}}/></label><small>上限 {c.maxLength} 字元，不支援中文字。</small>
- <div className="line"><button onClick={()=>act(l=>l.translate())}>轉換</button><button disabled={!c.result} onClick={()=>void copy('code')}>複製</button><button disabled={!c.result} onClick={()=>void play()}>播放轉換結果</button>{signalBadge}</div>
- <output id="convert-result">{c.result}</output>{c.error&&<p role="alert">輸入不符合轉換格式。</p>}</>}
+ <button className="morse-primary" onClick={()=>{setNotice('');act(l=>l.translate())}}>轉換</button>
+ <output id="convert-result">{c.result}</output>{c.error&&<p role="alert">輸入不符合轉換格式。</p>}
+ {c.result?<div className="line morse-playback" role="group" aria-label="播放控制"><button className="morse-quiet" onClick={()=>void copy('code')}>複製</button>{playButton('播放轉換結果')}{stop}{signalBadge}</div>:<div hidden>{signalBadge}</div>}</>}
  <p id="notice" role="status">{notice}</p>
  </article>
- <details open><summary>播放與本機紀錄</summary>
- <label>速度 {v.settings.wpm} WPM<input type="range" min="5" max="20" value={v.settings.wpm} onChange={e=>act(l=>l.configure({wpm:+e.target.value}))}/></label>
- <label>音量 {Math.round(v.settings.volume*100)}%<input type="range" min="0" max="100" value={Math.round(v.settings.volume*100)} onChange={e=>act(l=>l.configure({volume:+e.target.value/100}))}/></label>
- {stop}
- <p id="storage-status" role="status">{other?'其他分頁曾更新紀錄。 ':''}{STAT[v.persistence]??v.persistence}</p>
- <div className="line"><button onClick={()=>{setOther(false);act(l=>l.save())}}>重試儲存</button><button onClick={()=>{if(window.confirm('重載會捨棄未儲存的內容，繼續？'))onReload()}}>重新載入</button><button onClick={()=>{if(window.confirm('確定清除摩斯電碼的本機紀錄及設定？')){const r=act(l=>l.clear(true));if(r?.status==='cleared'){setOther(false);setAnswer('');setInputError('')}}}}>清除紀錄</button></div>
- </details></section>;
+ </section>;
 }

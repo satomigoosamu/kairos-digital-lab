@@ -1,6 +1,7 @@
 import WorkbenchBackupControls from './WorkbenchBackupControls';
 import React, { useRef, useState } from 'react';
-import { MODULE_DETAILS } from '../../registry/moduleCatalog';
+import { ChevronRight } from 'lucide-react';
+import ModuleIcon, { moduleDescription } from '../ModuleIcon';
 import { CATEGORIES } from '../../registry/moduleRegistry';
 import { WORKBENCH_MODULES, loadWorkbench, saveWorkbench, WORKBENCH_PRESETS, defaultWorkbench, toggleWorkbenchModule, moveWorkbenchModule, workbenchPreset } from '../../utils/workbenchPreferences';
 
@@ -34,7 +35,7 @@ export default function Workbench({ onOpenModule, projectCount, maxFreeProjects,
   return <section aria-labelledby="workbench-title" className="mx-auto max-w-5xl space-y-5 px-4 py-6 sm:px-6">
     <header className="flex flex-wrap items-start justify-between gap-3 border-b border-zinc-200 pb-5 dark:border-zinc-800">
       <div><h1 id="workbench-title" className="text-xl font-bold">我的工作台</h1>
-        <p className="mt-2 text-sm text-slateink dark:text-zinc-400">你的工作，你的工作台。將常用工具放在這裡，隨時開啟。</p>
+        <p className="mt-2 text-sm text-slateink dark:text-zinc-400">把常用工具釘在這裡，下次直接開。</p>
         <p className="mt-2 text-xs text-slateink dark:text-zinc-400">題庫工作區 {projectCount}/{maxFreeProjects}；常用工具數量不限，調整捷徑不會刪除資料。</p></div>
       <button type="button" className={button} aria-expanded={editing} aria-controls="workbench-tools" onClick={() => setEditing(value => !value)}>{editing ? '完成調整' : '調整常用工具'}</button>
     </header>
@@ -65,12 +66,13 @@ export default function Workbench({ onOpenModule, projectCount, maxFreeProjects,
       </div></li>)}</ol></div>}
       <p className="mt-3 text-xs text-slateink dark:text-zinc-400">設定保存在此瀏覽器，可使用工作台配置備份；不包含於學習備份。原有分類仍可開啟全部工具。</p>
     </fieldset>}
-    <WorkbenchBackupControls data={data} onRestored={next => { setData(next); setPresetId('custom'); setMessage('工作台配置已還原。'); }} />
     {pinned.length ? <ul className="grid gap-3 sm:grid-cols-2">{pinned.map(m => <li key={m.id}>
-      <button type="button" onClick={() => onOpenModule(m.id)} className="h-full w-full rounded-xl border border-zinc-200 bg-white p-5 text-left transition-colors hover:border-gold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold dark:border-zinc-700 dark:bg-obsidian-surface" aria-label={`開啟${m.label}`}>
-        <span className="text-xs text-slateink dark:text-zinc-400">{CATEGORIES.find(c => c.id === m.categoryId)?.label}</span>
-        <span className="mt-2 block font-semibold">{m.label}</span><span className="mt-2 block text-sm text-slateink dark:text-zinc-400">{MODULE_DETAILS[m.id]?.description}</span>
+      <button type="button" onClick={() => onOpenModule(m.id)} className="flex h-full min-h-11 w-full items-center gap-3 rounded-xl border border-zinc-200 bg-white p-4 text-left transition-colors hover:border-gold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold dark:border-zinc-700 dark:bg-obsidian-surface" aria-label={`開啟${m.label}`}>
+        <ModuleIcon moduleId={m.id} />
+        <span className="min-w-0 flex-1"><span className="block font-semibold">{m.label}</span><span className="mt-1 block text-sm text-slateink dark:text-zinc-400">{moduleDescription(m.id)}</span><span className="mt-1 block text-xs text-slateink dark:text-zinc-400">{CATEGORIES.find(c => c.id === m.categoryId)?.label}</span></span>
+        <ChevronRight size={18} className="shrink-0 text-slateink dark:text-zinc-400" aria-hidden="true" focusable="false" />
       </button>
     </li>)}</ul> : <div className="rounded-xl border border-dashed border-zinc-300 p-6 dark:border-zinc-700"><p>工作台尚未放入工具。</p><button type="button" className={button+' mt-3'} onClick={() => setEditing(true)}>選擇常用工具</button></div>}
+    <WorkbenchBackupControls data={data} onRestored={next => { setData(next); setPresetId('custom'); setMessage('工作台配置已還原。'); }} />
   </section>;
 }

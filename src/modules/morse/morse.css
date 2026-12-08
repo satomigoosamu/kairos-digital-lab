@@ -18,3 +18,26 @@
 @keyframes morse-signal-enter{from{opacity:0}to{opacity:1}}
 @media(prefers-reduced-motion:reduce){.morse .morse-signal:is([data-signal=playing],[data-signal=keying])::before{animation:none}}
 @media(forced-colors:active){.morse .morse-signal::before{background:none;animation:none}.morse .morse-signal:is([data-signal=playing],[data-signal=keying])::after{background:CanvasText}}
+
+/* Phone-first hierarchy: actions stay with their task, not the settings disclosure. */
+.morse{--action-bg:#705321;--action-ink:#fff;--key-bg:#f5ecd9}
+.morse.dark{--action-bg:#e1c48b;--action-ink:#2b2010;--key-bg:#322a1c}
+.morse .morse-header-actions{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem;max-width:100%}
+.morse .morse-header-actions button{font-size:.875rem}
+.morse .morse-quiet{background:transparent;border-color:transparent;text-decoration:underline;text-underline-offset:.18em}
+.morse .morse-primary:not(:disabled){background:var(--action-bg);border-color:var(--action-bg);color:var(--action-ink);font-weight:700}
+.morse .morse-primary:disabled{background:var(--back)}
+.morse .morse-settings:not([hidden]){margin:.7rem 0;padding:.7rem;border:1px solid var(--border);border-radius:8px;background:var(--panel)}
+.morse .morse-settings input[type=range]{width:min(12rem,100%)}
+.morse .morse-secondary{padding:0 .55rem;border-color:transparent;background:transparent}
+.morse .morse-secondary summary{min-height:48px;padding:.75rem .15rem;cursor:pointer}
+.morse .morse-secondary[open]{border-color:var(--border);padding-bottom:.55rem}
+.morse .morse-storage-warning{font-size:.875rem;margin:.4rem 0}
+.morse .morse-playback{margin-top:.5rem}
+.morse .morse-stop{border-color:var(--focus);font-weight:700}
+.morse .morse-practice-action button{min-inline-size:min(9rem,100%)}
+.morse .morse-board-keys{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.45rem;margin:.6rem 0}
+.morse .morse-board-keys button{background:var(--key-bg);border-color:var(--focus);min-height:62px;font-weight:700;font-size:1.3rem}
+.morse .morse-board-keys span{font-size:1rem}
+.morse .morse-board-result{margin-top:.75rem;border-top:1px solid var(--border);padding-top:.4rem;min-width:0}
+@media(forced-colors:active){.morse .morse-primary:not(:disabled){border:2px solid ButtonText}}

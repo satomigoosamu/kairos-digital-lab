@@ -1,0 +1,26 @@
+import React from 'react';
+import { Calculator, ListChecks, NotebookPen, PanelsTopLeft, Radio, Ruler, SlidersHorizontal, Timer } from 'lucide-react';
+import { MODULE_DETAILS } from '../registry/moduleCatalog';
+
+const presentation = new Map([
+  ['study', [NotebookPen, '匯入題庫、練習和模擬考。']],
+  ['morse-lab', [Radio, '練聽音、發報或轉換摩斯。']],
+  ['engineering-legacy', [Ruler, '快速換算長度、面積、溫度等單位。']],
+  ['g18-converter', [SlidersHorizontal, '收藏工程常用的換算組合。']],
+  ['g19-calculator', [Calculator, '四則運算、括號與百分比。']],
+  ['ai-question-bank', [ListChecks, '組合可複製的題庫整理指令。']],
+  ['g20-prompt', [PanelsTopLeft, '整理角色、任務和輸出格式。']],
+  ['g17-focus', [Timer, '專注、休息，切換工具也能繼續計時。']],
+]);
+
+export function moduleDescription(moduleId) {
+  return presentation.get(moduleId)?.[1] ?? MODULE_DETAILS[moduleId]?.description;
+}
+
+export default function ModuleIcon({ moduleId }) {
+  const Icon = presentation.get(moduleId)?.[0];
+  if (!Icon) return null;
+  return <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[rgba(197,160,89,.15)] text-charcoal dark:text-gold">
+    <Icon size={22} aria-hidden="true" focusable="false" data-module-icon={moduleId} />
+  </span>;
+}

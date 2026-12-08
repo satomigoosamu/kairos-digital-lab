@@ -66,6 +66,7 @@ for(const [name,engine,site] of targets){
   for(let i=0;i<4;i++)await btn(p,'電路板短音').click();
   await btn(p,'確認字母').click();await expect(p.locator('#board-text')).toHaveText('H');
   await btn(p,'自由編譯').click();await expect(p.locator('#board-text')).toHaveText('ET A');
+  await p.locator('.morse article summary').click();
   p.once('dialog',d=>d.dismiss());await btn(p,'清空訊息').click();await expect(p.locator('#board-text')).toHaveText('ET A');
   p.once('dialog',d=>d.accept());await btn(p,'清空訊息').click();await expect(p.locator('#board-text')).toHaveText('尚未輸入');
  });
@@ -73,7 +74,7 @@ for(const [name,engine,site] of targets){
   await p.evaluate(()=>localStorage.setItem('synthetic-existing','keep'));
   await nav(p,'練習');const q=await p.locator('#question').innerText();
   await p.locator('#answer').fill(q==='E'?'.':'-');await p.locator('#answer').press('Enter');
-  await expect(p.locator('#stats')).toHaveText('1/1 題正確');await expect(btn(p,'提交')).toBeDisabled();
+  await expect(p.locator('#stats')).toHaveText('1/1 題正確');await expect(btn(p,'提交')).toHaveCount(0);
   await btn(p,'下一題').click();await expect(p.locator('#answer')).toBeFocused();
   const stored=await p.evaluate(()=>JSON.parse(localStorage.getItem('kdl.morse.v1')));assert.equal(stored.progress.encode.total.attempted,1);
   await p.reload();await open(p);await nav(p,'練習');await expect(p.locator('#stats')).toHaveText('1/1 題正確');
@@ -95,7 +96,7 @@ for(const [name,engine,site] of targets){
  await run('convert and invalidate stale result',async p=>{
   await nav(p,'轉換');await convert(p,'HELLO');await expect(p.locator('#convert-result')).toHaveText('.... . .-.. .-.. ---');
   await p.getByLabel('轉換方向').selectOption('from');await convert(p,'.... . .-.. .-.. ---');await expect(p.locator('#convert-result')).toHaveText('HELLO');
-  await p.locator('#convert-input').fill('你');await expect(p.locator('#convert-result')).toHaveText('');await expect(btn(p,'複製')).toBeDisabled();
+  await p.locator('#convert-input').fill('你');await expect(p.locator('#convert-result')).toHaveText('');await expect(btn(p,'複製')).toHaveCount(0);
  });
  await run('leave entry closes playing audio and restarts clean',async p=>{
   await nav(p,'轉換');await convert(p,'HELLO MORSE LAB');await btn(p,'播放轉換結果').click();await p.waitForFunction(()=>audioProbe.notes>0);
@@ -129,6 +130,7 @@ for(const [name,engine,site] of targets){
  });
  await run('extra clear rejects cancellation and touches only Morse storage',async p=>{
   await p.evaluate(()=>localStorage.setItem('synthetic-existing','keep'));
+  await btn(p,'設定').click();await p.locator('#morse-settings summary').click();
   await p.getByRole('slider',{name:/速度/}).press('End');assert.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem('kdl.morse.v1')).settings.wpm),20);
   p.once('dialog',d=>d.dismiss());await btn(p,'清除紀錄').click();await expect(p.getByRole('slider',{name:/速度/})).toHaveValue('20');
   p.once('dialog',d=>d.accept());await btn(p,'清除紀錄').click();
@@ -143,10 +145,13 @@ for(const [name,engine,site] of targets){
    await expect(p.locator('.morse')).toHaveClass(/dark/);
    await p.getByRole('button',{name:/切換至暖紙白/}).click();
    await expect(p.locator('.morse')).not.toHaveClass(/dark/);
+   await btn(p,'設定').click();
    await p.getByRole('slider',{name:/速度/}).press('End');
    await nav(p,'轉換');await convert(p,'SOS');
+   await p.locator('#morse-settings summary').click();
    p.once('dialog',x=>x.accept());await btn(p,'重新載入').click();
    await expect(heading).toBeFocused();await expect(p.locator('#learn')).toBeVisible();
+   await expect(p.getByRole('slider',{name:/速度/})).toBeHidden();await btn(p,'設定').click();
    await expect(p.getByRole('slider',{name:/速度/})).toHaveValue('20');
    await btn(p,'我的工作台').click();await btn(p,'調整常用工具').click();
    await p.getByRole('checkbox',{name:'摩斯電碼',exact:true}).check();
@@ -160,6 +165,43 @@ for(const [name,engine,site] of targets){
  const signal=p=>p.locator('#audio-status');
  const phase=async(p,value,label)=>{await expect(signal(p)).toHaveAttribute('data-signal',value);await expect(signal(p)).toHaveText(label)};
  const direction=async p=>{await nav(p,'轉換');await convert(p,'HELLO MORSE LAB')};
+ await run('mobile hierarchy: settings optional and stop next to play',async p=>{
+   await p.setViewportSize({width:320,height:680});
+   const settings=btn(p,'設定'),speed=p.getByRole('slider',{name:/速度/});
+   await expect(settings).toHaveAttribute('aria-expanded','false');await expect(speed).toBeHidden();
+   await settings.press('Enter');await expect(speed).toBeVisible();await speed.focus();
+   await speed.press('Escape');await expect(settings).toBeFocused();await expect(speed).toBeHidden();
+   await nav(p,'轉換');
+   await expect(btn(p,'播放轉換結果')).toHaveCount(0);
+   await expect(p.locator('.morse article').getByRole('button',{name:'複製',exact:true})).toHaveCount(0);
+   await convert(p,'HELLO MORSE LAB');
+   const play=btn(p,'播放轉換結果'), stop=btn(p,'停止播放');
+   await expect(stop).toHaveCount(0);await play.click();await phase(p,'playing','播放中');
+   const group=p.getByRole('group',{name:'播放控制',exact:true});
+   await expect(group.getByRole('button',{name:'停止播放'})).toBeVisible();
+   assert.ok(await group.getByRole('button',{name:'播放轉換結果'}).isVisible());
+   await stop.press('Enter');await phase(p,'stopped','已停止');await expect(play).toBeFocused();
+   await expect(speed).toBeHidden();
+ });
+ await run('mobile hierarchy: practice next replaces submit with focus',async p=>{
+   await nav(p,'練習');const q=await p.locator('#question').innerText();
+   await expect(btn(p,'下一題')).toHaveCount(0);
+   await p.locator('#answer').fill(q==='E'?'.':'-');await p.locator('#answer').press('Enter');
+   await expect(btn(p,'提交')).toHaveCount(0);await expect(btn(p,'下一題')).toBeFocused();
+   await btn(p,'下一題').press('Enter');await expect(p.locator('#answer')).toBeFocused();
+   await expect(p.locator('#stats')).toHaveText('1/1 題正確');
+ });
+ await run('mobile hierarchy: board emphasizes signals and guards invalid spaces',async p=>{
+   await sub(p,'互動電路板');await p.setViewportSize({width:320,height:680});
+   const dot=btn(p,'電路板短音'),dash=btn(p,'電路板長音'),commit=btn(p,'確認字母');
+   await expect(commit).toBeDisabled();await expect(btn(p,'清空訊息')).toBeHidden();await expect(btn(p,'重置路徑')).toBeHidden();
+   const [x,y,z,map]=await Promise.all([dot.boundingBox(),dash.boundingBox(),commit.boundingBox(),p.locator('.board-svg').boundingBox()]);
+   assert.ok(x&&y&&z&&map&&x.height>z.height&&y.height>z.height&&x.y===y.y&&x.width>=48&&y.width>=48&&x.y<map.y);
+   await expect(btn(p,'播放路徑')).toHaveCount(0);
+   await dot.click();await expect(commit).toBeEnabled();await commit.click();
+   await expect(btn(p,'單字空格')).toBeEnabled();
+   await btn(p,'電路板練習').click();await expect(btn(p,'單字空格')).toBeDisabled();
+ });
  await run('signal ready and reduced motion in both themes',async p=>{
    await phase(p,'idle','待命');await p.emulateMedia({reducedMotion:'reduce'});
    const check=async()=>{
@@ -177,9 +219,9 @@ for(const [name,engine,site] of targets){
  });
  await run('signal remains beside board playback controls at 320px',async p=>{
    await p.setViewportSize({width:320,height:850});await sub(p,'互動電路板');
+   await btn(p,'電路板短音').click();await phase(p,'idle','待命');
    const mark=await signal(p).boundingBox(), control=await btn(p,'播放路徑').boundingBox();
    assert.ok(mark && control && Math.abs(mark.y-control.y)<150);
-   await btn(p,'電路板短音').click();await phase(p,'idle','待命');
  });
  await run('signal follows actual audio scheduling and completed outcome',async p=>{
    await p.evaluate(()=>{const AC=window.AudioContext;const resume=AC.prototype.resume;AC.prototype.resume=function(...a){return new Promise((resolve,reject)=>{window.releaseAudio=()=>resume.apply(this,a).then(resolve,reject)});};});
@@ -192,6 +234,7 @@ for(const [name,engine,site] of targets){
  });
  await run('signal completed, muted and failed states do not glow',async p=>{
    await btn(p,'播放字元').click();await phase(p,'ended','播放完成');
+   await btn(p,'設定').click();
    await p.getByRole('slider',{name:/音量/}).press('Home');
    await btn(p,'播放字元').click();await phase(p,'muted','音量為 0');
    await p.getByRole('slider',{name:/音量/}).press('End');
@@ -224,6 +267,7 @@ for(const [name,engine,site] of targets){
    await nav(p,'轉換');await convert(p,'KDL');
    await btn(p,'複製').click();await expect(p.locator('#notice')).toHaveText('已複製');
    assert.equal(await p.evaluate(()=>navigator.clipboard.readText()),'-.- -.. .-..');
+   await p.getByLabel('轉換方向').selectOption('from');await expect(p.locator('#notice')).toHaveText('');
    assert.equal(await p.evaluate(()=>localStorage.getItem('kdl.morse.v1')),null);
    await btn(p,'返回模組中心').click();await open(p);await nav(p,'轉換');
    await expect(p.locator('#convert-input')).toHaveValue('');
