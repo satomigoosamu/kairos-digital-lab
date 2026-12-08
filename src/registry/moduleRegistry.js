@@ -34,6 +34,7 @@ export const MODULES = Object.freeze([
   define('ai-question-bank', '題庫指令', 'ai-productivity', 'ai', 'question-bank', [], 'active-only', []),
   define('g20-prompt', 'Prompt 範本', 'ai-productivity', 'ai', 'prompt', ['G20'], 'active-only', []),
   define('g17-focus', '番茄鐘', 'productivity', 'focus', null, ['G17'], 'keep-mounted', []),
+  define('text-lab', '文字整理與比對', 'documents', 'catalog', 'text', ['KDL-TEXT-001'], 'active-only', []),
   define('help-center', '使用說明與 FAQ', null, 'support', null, ['G11', 'G12'], 'global-dialog', []),
 ]);
 
@@ -44,7 +45,7 @@ export function validateRegistry(modules = MODULES, categories = CATEGORIES) {
     ids.add(m.id);
     if (!m.label || m.status !== 'implemented' || m.access !== 'free') throw new Error(`Invalid module metadata: ${m.id}`);
     if (!['workspace', 'global-support'].includes(m.surface) || (m.surface === 'workspace' ? !categoryIds.has(m.categoryId) : m.categoryId !== null)) throw new Error(`Invalid category: ${m.id}`);
-    if (!m.legacyEntry || !(m.surface === 'workspace' ? NAVIGATION.some(n => n.id === m.legacyEntry.domain) : m.legacyEntry.domain === 'support')) throw new Error(`Invalid entry: ${m.id}`);
+    if (!m.legacyEntry || !(m.surface === 'workspace' ? (NAVIGATION.some(n => n.id === m.legacyEntry.domain) || (m.legacyEntry.domain === 'catalog' && typeof m.legacyEntry.toolId === 'string' && m.legacyEntry.toolId.length > 0)) : m.legacyEntry.domain === 'support')) throw new Error(`Invalid entry: ${m.id}`);
     const entry = JSON.stringify([m.legacyEntry.domain, m.legacyEntry.toolId]);
     if (entries.has(entry)) throw new Error(`Duplicate entry: ${m.id}`);
     entries.add(entry);

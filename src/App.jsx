@@ -39,6 +39,7 @@ const AI_TOOLS = toolsForDomain('ai');
 const StudyWorkspace = getModuleComponent('study');
 const MorseWorkspace = getModuleComponent('morse-lab');
 const FocusTimer = getModuleComponent('g17-focus');
+const TextWorkspace = getModuleComponent('text-lab');
 const HelpCenterWorkspace = getModuleComponent('help-center');
 
 export default function App() {
@@ -367,7 +368,11 @@ export default function App() {
 
       {preferenceWarning && <p role="status" className="mx-auto w-full max-w-5xl px-4 py-3 text-sm text-slateink dark:text-zinc-300">{preferenceWarning}</p>}
       <main className="flex-1">
-        {activeDomain === 'catalog' && <ModuleCenter onOpenModule={handleOpenModule} />}
+        {activeDomain === 'catalog' && (toolLaunch?.toolId === 'text' ? (
+          <Suspense fallback={<p role="status">載入文字工具…</p>}>
+            <TextWorkspace onBack={() => { handleSelectDomain('catalog'); catalogButton.current?.focus(); }} />
+          </Suspense>
+        ) : <ModuleCenter onOpenModule={handleOpenModule} />)}
         {activeDomain === 'workbench' && <Workbench onBrowseModules={() => handleSelectDomain('catalog')} onOpenModule={handleOpenModule} projectCount={projects.length} maxFreeProjects={MAX_FREE_PROJECTS} />}
         {isMorseActive && (
           <div className="mx-auto max-w-5xl px-4 py-4 sm:px-6">

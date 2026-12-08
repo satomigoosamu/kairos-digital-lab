@@ -41,7 +41,7 @@ try {
   }
   await button('清除搜尋').click();
   assert.equal(await search.evaluate(el=>el===document.activeElement),true);
-  assert.equal(await page.getByRole('button',{name:/^開啟/}).count(),8);
+  assert.equal(await page.getByRole('button',{name:/^開啟/}).count(),9);
   await search.fill(' ＰＲＯＭＰＴ ');
   assert.equal(await page.getByRole('button',{name:/^開啟/}).count(),2);
   await button('開啟Prompt 範本').click();await page.locator('.g20').waitFor();
@@ -55,13 +55,13 @@ try {
   await button('開啟基礎計算機').click();await page.getByLabel('算式',{exact:true}).waitFor();
   await button('模組中心').click();
   await openCategories();
-  for (const category of ['行政管理','文件與文書']) {
+  for (const category of ['行政管理']) {
    await categories.getByRole('button',{name:new RegExp('^'+category)}).click();
    await page.getByRole('heading',{name:'此分類尚無可用工具',exact:true}).waitFor();
    assert.equal(await page.getByRole('button',{name:/^開啟/}).count(),0);
   }
   await button('查看全部工具').click();
-  assert.equal(await page.getByRole('button',{name:/^開啟/}).count(),8);
+  assert.equal(await page.getByRole('button',{name:/^開啟/}).count(),9);
   await search.fill('<script>');await page.getByRole('heading',{name:'找不到符合條件的工具',exact:true}).waitFor();
   await button('查看全部工具').click();
   await search.fill('timer');await button('開啟番茄鐘').click();

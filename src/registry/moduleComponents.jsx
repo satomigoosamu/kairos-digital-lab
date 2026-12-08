@@ -15,6 +15,7 @@ const components = Object.freeze({
   'g18-converter': EngineeringConverter, 'g19-calculator': BasicCalculator,
   'ai-question-bank': AiToolsWorkspace, 'g20-prompt': PromptBuilder,
   'g17-focus': FocusTimer, 'help-center': HelpCenterWorkspace,
+  'text-lab': lazy(() => import('../modules/text/TextWorkspace')),
 });
 const icons = { study: GraduationCap, engineering: Wrench, ai: Cpu, focus: Timer };
 export const DOMAINS = NAVIGATION.map(n => ({ ...n, icon: icons[n.id] }));

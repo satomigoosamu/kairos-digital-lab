@@ -1,8 +1,9 @@
 import React from 'react';
-import { Calculator, ListChecks, NotebookPen, PanelsTopLeft, Radio, Ruler, SlidersHorizontal, Timer } from 'lucide-react';
+import { Calculator, FileDiff, ListChecks, NotebookPen, PanelsTopLeft, Radio, Ruler, SlidersHorizontal, Timer } from 'lucide-react';
 import { MODULE_DETAILS } from '../registry/moduleCatalog';
 
 const presentation = new Map([
+  ['text-lab', [FileDiff, '整理空白，或逐行比對兩段文字。']],
   ['study', [NotebookPen, '匯入題庫、練習和模擬考。']],
   ['morse-lab', [Radio, '練聽音、發報或轉換摩斯。']],
   ['engineering-legacy', [Ruler, '快速換算長度、面積、溫度等單位。']],
