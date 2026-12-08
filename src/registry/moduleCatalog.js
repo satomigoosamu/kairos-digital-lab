@@ -9,6 +9,7 @@ export const MODULE_DETAILS = Object.freeze({
   organizer: { description: '寫備忘錄、排日曆及設定提醒。', keywords: '記事本 備忘錄 日曆 記事 交接 待辦 提醒 calendar notes' },
   'document-tools': { description: '抽出 PDF 文字、統計字數。', keywords: 'PDF 轉 TXT PDF轉文字 字數統計 文書 文件 工具' },
   'business-interest': { description: '試算單利、複利和到期金額。', keywords: '本金 利息 單利 複利 試算 計算 商業 compound interest' },
+  'business-offer': { description: '比較折扣、現折、第二件與多件組合的單價。', keywords: '折扣比價 第二件 多件優惠 組合價 實付 單件價 折數' },
   'business-margin': { description: '算單件毛利、毛利率、加價率與損益平衡銷量。', keywords: '毛利 毛利率 加價率 損益兩平 打平 固定成本 成本 售價 定價 margin markup break-even' },
   'text-lab': { description: '清除行尾空白、刪除空行，逐行比對兩段文字。', keywords: '文字整理 刪除空行 去空白 文字比對 文字差異 diff text cleanup' },
   study: { description: '匯入題庫、練習與模擬測驗，保留錯題及學習紀錄。', keywords: 'PDF TXT JSON 考試 錯題本 校正 續答 匯入題庫 做題 刷題 練習考題 exam quiz' },
