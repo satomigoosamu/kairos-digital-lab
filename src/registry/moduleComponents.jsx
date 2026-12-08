@@ -24,6 +24,7 @@ const components = Object.freeze({
   'qr-maker': lazy(() => import('../modules/qr/QrWorkspace')),
   'pdf-pages': lazy(() => import('../modules/pdfPages/PdfPagesWorkspace')),
   'pdf-image': lazy(() => import('../modules/pdfImage/PdfImageWorkspace')),
+  'pdf-compress': lazy(() => import('../modules/pdfCompress/PdfCompressWorkspace')),
   'image-pdf': lazy(() => import('../modules/imagePdf/ImagePdfWorkspace')),
   'sheet-tools': lazy(() => import('../modules/sheetTools/SheetToolsWorkspace')),
 });

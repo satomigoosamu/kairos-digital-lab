@@ -35,7 +35,7 @@ export async function openRasterDocument(file, signal) {
   }
 }
 
-export async function rasterPdfPage(pdf, number, format, signal) {
+export async function rasterPdfPage(pdf, number, format, signal, { jpegQuality = .92 } = {}) {
   validatePage(number,pdf.numPages);
   if (!Object.hasOwn(FORMATS, format)) throw new PdfRasterError('請選擇 PNG 或 JPG。');
   signal.throwIfAborted();
@@ -58,7 +58,7 @@ export async function rasterPdfPage(pdf, number, format, signal) {
     try { await task.promise; } finally { signal.removeEventListener('abort',cancel); }
     signal.throwIfAborted();
     const type = FORMATS[format];
-    const blob = await new Promise(resolve => canvas.toBlob(resolve,type,type === 'image/jpeg' ? .92 : undefined));
+    const blob = await new Promise(resolve => canvas.toBlob(resolve,type,type === 'image/jpeg' ? jpegQuality : undefined));
     signal.throwIfAborted();
     if (!blob || blob.type !== type || !blob.size) throw new PdfRasterError('這頁無法轉成圖片。');
     if (blob.size > MAX_IMAGE_BYTES) throw new PdfRasterError('圖片超過 12 MiB，請改選 JPG。');

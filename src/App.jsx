@@ -46,6 +46,7 @@ const CATALOG_TOOLS = Object.freeze({
   'business-offer': getModuleComponent('business-offer'),
   'business-margin': getModuleComponent('business-margin'),
   qr: getModuleComponent('qr-maker'), 'pdf-pages': getModuleComponent('pdf-pages'), 'sheet-tools': getModuleComponent('sheet-tools'), 'image-pdf': getModuleComponent('image-pdf'), 'pdf-image': getModuleComponent('pdf-image'),
+  'pdf-compress': getModuleComponent('pdf-compress'),
 });
 const ArchiveInspection = lazy(() => import('./modules/inspection/InspectionWorkspace'));
 const FOCUS_DOCK_KEY = 'kdl.focusDock.v1';

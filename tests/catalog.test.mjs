@@ -9,12 +9,12 @@ test('task shortcuts resolve to one existing tool and still respect category',()
  assert.deepEqual(ids(searchModules('算折扣','learning')),[]);
 });
 test('catalog lists implemented workspace tools only and every tool has a description',()=>{
- assert.equal(CATALOG_MODULES.length,19);assert.ok(CATALOG_MODULES.every(m=>m.surface==='workspace' && m.status==='implemented' && MODULE_DETAILS[m.id]?.description));assert.ok(!ids(searchModules()).includes('help-center'));
+ assert.equal(CATALOG_MODULES.length,20);assert.ok(CATALOG_MODULES.every(m=>m.surface==='workspace' && m.status==='implemented' && MODULE_DETAILS[m.id]?.description));assert.ok(!ids(searchModules()).includes('help-center'));
 });
 test('search normalizes whitespace, case and full-width characters',()=>{
  assert.deepEqual(ids(searchModules('  ＰＲＯＭＰＴ   ')),['ai-question-bank']);
  assert.deepEqual(ids(searchModules('g18')),['g18-converter']);
- assert.deepEqual(ids(searchModules('PDF')),['study','document-tools','pdf-pages','pdf-image','image-pdf']);
+ assert.deepEqual(ids(searchModules('PDF')),['study','document-tools','pdf-pages','pdf-image','pdf-compress','image-pdf']);
 });
 test('category and multiword queries intersect, without changing registry order',()=>{
  assert.deepEqual(ids(searchModules('','engineering')),['engineering-legacy','g18-converter','g19-calculator']);
@@ -29,11 +29,12 @@ test('category and multiword queries intersect, without changing registry order'
  assert.deepEqual(ids(searchModules('二維碼','business')),['qr-maker']);
  assert.deepEqual(ids(searchModules('合併 PDF','documents')),['pdf-pages']);
  assert.deepEqual(ids(searchModules('PDF轉圖','documents')),['pdf-image']);
+ assert.deepEqual(ids(searchModules('PDF壓縮','documents')),['pdf-compress']);
  assert.deepEqual(ids(searchModules('照片轉 PDF','documents')),['image-pdf']);
  assert.deepEqual(ids(searchModules('XLSX','documents')),['sheet-tools']);
 });
 test('empty categories and unmatched or special-character queries return safe empty results',()=>{
  for (const category of ['unknown']) assert.deepEqual(searchModules('',category),[]);
  for (const query of ['[.*]','<script>','not-an-existing-tool']) assert.deepEqual(searchModules(query),[]);
- assert.equal(searchModules('   ').length,19);
+ assert.equal(searchModules('   ').length,20);
 });
