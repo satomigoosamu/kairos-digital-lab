@@ -41,7 +41,7 @@ try {
   }
   await button('清除搜尋').click();
   assert.equal(await search.evaluate(el=>el===document.activeElement),true);
-  assert.equal(await page.getByRole('button',{name:/^開啟/}).count(),16);
+  assert.equal(await page.getByRole('button',{name:/^開啟/}).count(),17);
   await search.fill(' ＰＲＯＭＰＴ ');
   assert.equal(await page.getByRole('button',{name:/^開啟/}).count(),1);
   await button('開啟題庫指令').click();await page.getByRole('heading',{name:/題庫指令產生器/}).waitFor();
@@ -62,7 +62,7 @@ try {
    assert.equal(await page.getByRole('button',{name:/^開啟/}).count(),0);
   }
   await button('查看全部工具').click();
-  assert.equal(await page.getByRole('button',{name:/^開啟/}).count(),16);
+  assert.equal(await page.getByRole('button',{name:/^開啟/}).count(),17);
   await search.fill('<script>');await page.getByRole('heading',{name:'找不到符合條件的工具',exact:true}).waitFor();
   await button('查看全部工具').click();
   await search.fill('timer');await button('開啟番茄鐘').click();

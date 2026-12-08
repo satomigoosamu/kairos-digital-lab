@@ -1,0 +1,78 @@
+import assert from 'node:assert/strict';
+import { chromium } from 'playwright';
+
+const browser = await chromium.launch({ headless: true, ...(process.env.BROWSER_EXE ? { executablePath: process.env.BROWSER_EXE } : {}) });
+try {
+  for (const width of [320, 390, 1440]) {
+    const page = await browser.newPage({ viewport: { width, height: 850 }, hasTouch: width < 600, colorScheme: width === 390 ? 'dark' : 'light' });
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    const button = name => page.getByRole('button', { name, exact: true });
+    const input = name => page.getByLabel(name, { exact: true });
+    const result = page.getByRole('region', { name: '計算結果' });
+    const hasResult = value => result.getByText(value, { exact: true }).waitFor();
+    const fits = () => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
+    await page.goto(process.env.BASE_URL || 'http://127.0.0.1:5173');
+    await button('模組中心').click();
+    await page.getByRole('searchbox', { name: '搜尋工具' }).fill('損益平衡');
+    await page.locator('[data-module-icon="business-margin"]').waitFor();
+    await button('開啟毛利、加價率與損益平衡').click();
+    await page.getByRole('heading', { name: '毛利、加價率與損益平衡' }).waitFor();
+    assert.equal(await fits(), true);
+    await button('計算').click();
+    assert.equal(await input('單件售價').getAttribute('aria-invalid'), 'true');
+    assert.ok(await input('單件售價').evaluate(el => el.matches(':focus')));
+    await input('單件售價').fill('150');
+    await input('單件成本').fill('100');
+    await input('單件成本').press('Enter');
+    for (const value of ['50.00', '33.33%', '50.00%']) await hasResult(value);
+    await input('單件售價').fill('0');
+    assert.equal(await result.count(), 0);
+    await button('計算').click();
+    await hasResult('不適用（售價為 0）');
+    await hasResult('−100.00%');
+    await input('單件成本').fill('0');
+    await button('計算').click();
+    await hasResult('不適用（成本為 0）');
+    assert.equal(await fits(), true);
+    await button('損益平衡').click();
+    assert.equal(await result.count(), 0);
+    assert.equal(await button('損益平衡').getAttribute('aria-pressed'), 'true');
+    await input('單件售價').fill('0.30');
+    await input('單件變動成本').fill('0.20');
+    await input('固定成本').fill('0.30');
+    await button('計算').click();
+    await hasResult('3 件');
+    await input('固定成本').fill('0.31');
+    await button('計算').click();
+    await hasResult('4 件');
+    await input('單件售價').fill('0.20');
+    await button('計算').click();
+    await hasResult('無法靠增加銷量達成');
+    await input('固定成本').fill('0');
+    await button('計算').click();
+    await hasResult('0 件');
+    await result.getByText('賣幾件都不賺不賠。', { exact: false }).waitFor();
+    await input('單件售價').fill('0.19');
+    await button('計算').click();
+    await hasResult('0 件');
+    await result.getByText('每賣一件就多虧一件。', { exact: false }).waitFor();
+    await input('單件售價').fill('0.01');
+    await input('單件變動成本').fill('0');
+    await input('固定成本').fill('999999999999.99');
+    await button('計算').click();
+    await hasResult('99,999,999,999,999 件');
+    assert.equal(await fits(), true);
+    await input('固定成本').fill('0.012');
+    await button('計算').click();
+    assert.equal(await input('固定成本').getAttribute('aria-invalid'), 'true');
+    assert.equal(await result.count(), 0);
+    await button('返回模組中心').click();
+    await page.getByRole('searchbox', { name: '搜尋工具' }).waitFor();
+    assert.deepEqual(errors, []);
+    console.log(`PASS Margin and break-even ${width}px: catalog, keyboard, cents, zero denominators, overflow, invalid input, back`);
+    await page.close();
+  }
+} finally {
+  await browser.close();
+}

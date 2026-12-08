@@ -18,6 +18,7 @@ const components = Object.freeze({
   organizer: lazy(() => import('../modules/organizer/OrganizerWorkspace')),
   'document-tools': lazy(() => import('../modules/documentTools/DocumentToolsWorkspace')),
   'business-interest': lazy(() => import('../modules/business/InterestWorkspace')),
+  'business-margin': lazy(() => import('../modules/business/MarginWorkspace')),
   'qr-maker': lazy(() => import('../modules/qr/QrWorkspace')),
   'pdf-pages': lazy(() => import('../modules/pdfPages/PdfPagesWorkspace')),
   'pdf-image': lazy(() => import('../modules/pdfImage/PdfImageWorkspace')),

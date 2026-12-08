@@ -1,5 +1,5 @@
 import React from 'react';
-import { Calculator, CalendarDays, CopyMinus, FileDiff, FileImage, Files, Landmark, ListChecks, NotebookPen, QrCode, Radio, Ruler, ScanLine, Sheet, SlidersHorizontal, Timer } from 'lucide-react';
+import { Calculator, CalendarDays, CopyMinus, FileDiff, FileImage, Files, Landmark, ListChecks, NotebookPen, QrCode, Radio, Ruler, ScanLine, Scale, Sheet, SlidersHorizontal, Timer } from 'lucide-react';
 import { MODULE_DETAILS } from '../registry/moduleCatalog';
 
 const presentation = new Map([
@@ -11,6 +11,7 @@ const presentation = new Map([
   ['organizer', [CalendarDays, '寫備忘錄、排日曆和提醒。']],
   ['document-tools', [Files, '抽出 PDF 文字、統計字數。']],
   ['business-interest', [Landmark, '試算單利、複利與到期金額。']],
+  ['business-margin', [Scale, '算單件毛利、加價率與打平銷量。']],
   ['text-lab', [FileDiff, '整理空白，或逐行比對兩段文字。']],
   ['study', [NotebookPen, '匯入題庫、練習和模擬考。']],
   ['morse-lab', [Radio, '練聽音、發報或轉換摩斯。']],
