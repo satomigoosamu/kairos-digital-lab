@@ -23,8 +23,8 @@ export function saveWorkbench(storage, data) {
 // Presets reuse available tools; they do not create new capabilities or profiles.
 export const WORKBENCH_PRESETS = Object.freeze([
   Object.freeze({ id: 'engineering', label: '工程', description: '個人化換算、基礎計算機、常用單位換算與番茄鐘。', ids: Object.freeze(['g18-converter', 'g19-calculator', 'engineering-legacy', 'g17-focus']) }),
-  Object.freeze({ id: 'administration', label: '行政', description: '使用現有 Prompt 範本、題庫指令與番茄鐘；尚未加入獨立行政工具。', ids: Object.freeze(['g20-prompt', 'ai-question-bank', 'g17-focus']) }),
-  Object.freeze({ id: 'learning', label: '學習', description: '題庫練習室、番茄鐘與 Prompt 範本。', ids: Object.freeze(['study', 'g17-focus', 'g20-prompt']) }),
+  Object.freeze({ id: 'administration', label: '行政', description: '記事本與日曆、文書工具與番茄鐘。', ids: Object.freeze(['organizer', 'document-tools', 'g17-focus']) }),
+  Object.freeze({ id: 'learning', label: '學習', description: '題庫練習室、番茄鐘與記事本。', ids: Object.freeze(['study', 'g17-focus', 'organizer']) }),
 ]);
 export function toggleWorkbenchModule(data, id) {
   const current = normalizeWorkbench(data);

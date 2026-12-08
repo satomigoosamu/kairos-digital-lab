@@ -3,6 +3,7 @@ export const CATEGORIES = Object.freeze([
   ['engineering', '工程技術', 'Engineering'],
   ['administration', '行政管理', 'Administration'],
   ['documents', '文件與文書', 'Document Tools'],
+  ['business', '商業工具', 'Business'],
   ['learning', '學習與考試', 'Learning'],
   ['ai-productivity', 'AI 生產力', 'AI Productivity'],
   ['productivity', '通用效率', 'Productivity'],
@@ -32,12 +33,13 @@ export const MODULES = Object.freeze([
   ]),
   define('g19-calculator', '基礎計算機', 'engineering', 'engineering', 'calculator', ['G19'], 'active-only', []),
   define('ai-question-bank', '題庫指令', 'ai-productivity', 'ai', 'question-bank', [], 'active-only', []),
-  define('g20-prompt', 'Prompt 範本', 'ai-productivity', 'ai', 'prompt', ['G20'], 'active-only', []),
   define('g17-focus', '番茄鐘', 'productivity', 'focus', null, ['G17'], 'keep-mounted', []),
   define('text-lab', '文字整理與比對', 'documents', 'catalog', 'text', ['KDL-TEXT-001'], 'active-only', []),
-  define('inspection', '現場巡檢與交接', 'engineering', 'catalog', 'inspection', ['KDL-INSPECT-001'], 'active-only', [
-    Object.freeze({ kind: 'localStorage', key: 'kdl.inspection.v1', version: 1, backup: false }),
+  define('organizer', '記事本與日曆', 'administration', 'catalog', 'organizer', ['KDL-ORGANIZER-001'], 'active-only', [
+    Object.freeze({ kind: 'localStorage', key: 'kdl.organizer.v1', version: 1, backup: false }),
   ]),
+  define('document-tools','文書工具','documents','catalog','documents',['KDL-DOC-001'],'active-only',[]),
+  define('business-interest','單利與複利計算機','business','catalog','business',['KDL-BIZ-001'],'active-only',[]),
   define('help-center', '使用說明與 FAQ', null, 'support', null, ['G11', 'G12'], 'global-dialog', []),
 ]);
 

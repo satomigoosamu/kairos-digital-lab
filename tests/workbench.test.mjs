@@ -7,7 +7,7 @@ test('missing preferences use independent defaults without writing storage', () 
   assert.equal(s.items.size, 0);assert.equal(defaultWorkbench().pinnedModuleIds.length, 4);
 });
 test('only known workspace modules survive, order is stable and duplicates removed', () => {
-  assert.deepEqual(normalizeWorkbench({version:1,pinnedModuleIds:['g20-prompt','help-center','missing','g20-prompt',null,'study']}), {version:1,pinnedModuleIds:['g20-prompt','study']});
+  assert.deepEqual(normalizeWorkbench({version:1,pinnedModuleIds:['g20-prompt','help-center','missing','g20-prompt',null,'study']}), {version:1,pinnedModuleIds:['study']});
 });
 test('empty and all-tools workbenches round-trip without imposing a tool limit', () => {
   for (const ids of [[], WORKBENCH_MODULES.map(m=>m.id)]) {
@@ -27,11 +27,11 @@ test('denied reads and quota errors are handled without false success', () => {
 
 import { WORKBENCH_PRESETS, toggleWorkbenchModule, moveWorkbenchModule, workbenchPreset } from '../src/utils/workbenchPreferences.js';
 test('move reorders one step without mutating input and respects boundaries',()=>{
- const data={version:1,pinnedModuleIds:['study','g20-prompt','g17-focus']};
- assert.deepEqual(moveWorkbenchModule(data,'g20-prompt',-1).pinnedModuleIds,['g20-prompt','study','g17-focus']);
- assert.deepEqual(moveWorkbenchModule(data,'g20-prompt',1).pinnedModuleIds,['study','g17-focus','g20-prompt']);
+ const data={version:1,pinnedModuleIds:['study','organizer','g17-focus']};
+ assert.deepEqual(moveWorkbenchModule(data,'organizer',-1).pinnedModuleIds,['organizer','study','g17-focus']);
+ assert.deepEqual(moveWorkbenchModule(data,'organizer',1).pinnedModuleIds,['study','g17-focus','organizer']);
  for(const [id,step] of [['study',-1],['g17-focus',1],['missing',1],['study',3]]) assert.deepEqual(moveWorkbenchModule(data,id,step),data);
- assert.deepEqual(data.pinnedModuleIds,['study','g20-prompt','g17-focus']);
+ assert.deepEqual(data.pinnedModuleIds,['study','organizer','g17-focus']);
 });
 test('remove and re-add changes shortcuts only and appends without duplicates',()=>{
  const data={version:1,pinnedModuleIds:['study','g17-focus']};

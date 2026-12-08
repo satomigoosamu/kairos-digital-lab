@@ -1,5 +1,5 @@
 import PreferencesBackupControls from './components/shared/PreferencesBackupControls';
-import React, { useState, useEffect, useRef, Suspense } from 'react';
+import React, { useState, useEffect, useRef, Suspense, lazy } from 'react';
 import {
   Plus,
   LayoutDashboard,
@@ -39,7 +39,13 @@ const AI_TOOLS = toolsForDomain('ai');
 const StudyWorkspace = getModuleComponent('study');
 const MorseWorkspace = getModuleComponent('morse-lab');
 const FocusTimer = getModuleComponent('g17-focus');
-const CATALOG_TOOLS = Object.freeze({ text: getModuleComponent('text-lab'), inspection: getModuleComponent('inspection') });
+const CATALOG_TOOLS = Object.freeze({
+  text: getModuleComponent('text-lab'), organizer: getModuleComponent('organizer'),
+  documents: getModuleComponent('document-tools'), business: getModuleComponent('business-interest'),
+});
+const ArchiveInspection = lazy(() => import('./modules/inspection/InspectionWorkspace'));
+const FOCUS_DOCK_KEY = 'kdl.focusDock.v1';
+const hasInspectionDraft = () => { try { return localStorage.getItem('kdl.inspection.v1') !== null; } catch { return false; } };
 const HelpCenterWorkspace = getModuleComponent('help-center');
 
 export default function App() {
@@ -47,6 +53,10 @@ export default function App() {
   const [projects, setProjects] = useState([]);
   const [toolLaunch, setToolLaunch] = useState(null);
   const [morseReload, setMorseReload] = useState(0);
+  const [dockEnabled,setDockEnabled] = useState(() => { try { return localStorage.getItem(FOCUS_DOCK_KEY)==='true'; } catch { return false; } });
+  const [dockWarning,setDockWarning] = useState('');
+  const showDock=dockEnabled&&activeDomain!=='focus';
+  const isArchive=activeDomain==='catalog'&&toolLaunch?.toolId==='inspection-archive';
   const CatalogTool = toolLaunch?.domain === 'catalog' && Object.hasOwn(CATALOG_TOOLS,toolLaunch.toolId) ? CATALOG_TOOLS[toolLaunch.toolId] : null;
   const isMorseActive = activeDomain === 'study' && toolLaunch?.toolId === 'morse';
   const isStudyWorkspace = activeDomain === 'study' && !isMorseActive;
@@ -191,7 +201,7 @@ export default function App() {
   const activeProject = projects.find((p) => p.id === activeTabId) || projects[0] || null;
 
   return (
-    <div className="flex min-h-screen flex-col bg-paper text-charcoal transition-colors dark:bg-obsidian dark:text-zinc-100">
+    <div className={`flex min-h-screen flex-col bg-paper text-charcoal transition-colors dark:bg-obsidian dark:text-zinc-100 ${showDock?'pb-[calc(4rem+env(safe-area-inset-bottom))] lg:pb-0':''}`}>
       <header className="border-b border-zinc-200 bg-white dark:border-zinc-800 dark:bg-obsidian-surface">
         <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-1.5 px-4 py-1.5 sm:gap-3 sm:px-6 sm:py-3.5">
           <div className="flex items-center gap-3">
@@ -368,10 +378,13 @@ export default function App() {
       </header>
 
       {preferenceWarning && <p role="status" className="mx-auto w-full max-w-5xl px-4 py-3 text-sm text-slateink dark:text-zinc-300">{preferenceWarning}</p>}
-      <main className="flex-1">
-        {activeDomain === 'catalog' && (CatalogTool ? (
+      <main className={`flex-1 ${showDock?'lg:pl-44':''}`}>
+        {activeDomain === 'catalog' && ((CatalogTool||isArchive) ? (
           <Suspense fallback={<p role="status">載入工具…</p>}>
-            <CatalogTool onBack={() => { handleSelectDomain('catalog'); catalogButton.current?.focus(); }} />
+            {isArchive ? <ArchiveInspection onBack={() => handleOpenModule('organizer')} /> : <>
+              {toolLaunch?.toolId==='organizer' && hasInspectionDraft() && <div className="mx-auto max-w-3xl px-4 pt-4 sm:px-6"><button className="text-sm underline" type="button" onClick={()=>setToolLaunch({domain:'catalog',toolId:'inspection-archive'})}>開啟舊巡檢草稿</button></div>}
+              <CatalogTool onBack={() => { handleSelectDomain('catalog'); catalogButton.current?.focus(); }} />
+            </>}
           </Suspense>
         ) : <ModuleCenter onOpenModule={handleOpenModule} />)}
         {activeDomain === 'workbench' && <Workbench onBrowseModules={() => handleSelectDomain('catalog')} onOpenModule={handleOpenModule} projectCount={projects.length} maxFreeProjects={MAX_FREE_PROJECTS} />}
@@ -416,8 +429,15 @@ export default function App() {
         {activeDomain === 'ai' && (
           <ToolSwitcher label="AI 工具" tools={AI_TOOLS} initialId={toolLaunch?.domain === 'ai' ? toolLaunch.toolId : undefined} theme={darkMode ? 'dark' : 'light'} />
         )}
-        <div hidden={activeDomain !== 'focus'} className="mx-auto max-w-3xl px-4 py-6 sm:px-6">
-          <FocusTimer />
+        <div hidden={activeDomain !== 'focus' && !showDock} className={showDock?'fixed inset-x-0 bottom-0 z-20 lg:inset-x-auto lg:bottom-auto lg:left-3 lg:top-24 lg:w-40':'mx-auto max-w-3xl px-4 py-6 sm:px-6'}>
+          {activeDomain==='focus' && <div className="mx-auto mb-3 max-w-md"><button type="button" aria-pressed={dockEnabled} onClick={()=>{
+              const next=!dockEnabled;setDockEnabled(next);
+              try{localStorage.setItem(FOCUS_DOCK_KEY,String(next));setDockWarning('');}catch{setDockWarning('瀏覽器未儲存快捷欄設定，這頁仍可使用。');}
+            }} className="min-h-11 rounded-lg border border-zinc-300 px-3 text-sm dark:border-zinc-700">番茄鐘快捷欄</button>
+            <p className="mt-1 text-xs text-slateink dark:text-zinc-400">開啟後：桌機左側、手機底部。切換頁面不會重啟計時。</p>
+            {dockWarning && <p role="status" className="text-xs">{dockWarning}</p>}
+          </div>}
+          <FocusTimer compact={showDock} onOpenFull={()=>handleSelectDomain('focus')} />
         </div>
         {isStudyWorkspace && (
           <section aria-label="題庫備份" className="border-t border-zinc-200 py-2 dark:border-zinc-800">

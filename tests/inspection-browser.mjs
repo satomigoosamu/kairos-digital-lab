@@ -19,7 +19,9 @@ try{
   await page.goto(process.env.BASE_URL||'http://127.0.0.1:5173');
   const btn=name=>page.getByRole('button',{name,exact:true});
   const stored=()=>page.evaluate(k=>localStorage.getItem(k),key);
-  const open=async()=>{await btn('模組中心').click();await page.getByRole('searchbox',{name:'搜尋工具',exact:true}).fill('巡檢');await btn('開啟現場巡檢與交接').click();await page.getByRole('heading',{name:'現場巡檢與交接',exact:true}).waitFor();};
+  const open=async()=>{await btn('模組中心').click();await page.getByRole('searchbox',{name:'搜尋工具',exact:true}).fill('記事本');await btn('開啟記事本與日曆').click();await btn('開啟舊巡檢草稿').click();await page.getByRole('heading',{name:'現場巡檢與交接',exact:true}).waitFor();};
+  await page.evaluate(k=>localStorage.setItem(k,JSON.stringify({version:1,title:'',rows:[{id:1,label:'確認交接待辦',status:'pending',note:''},{id:2,label:'記錄現場觀察',status:'pending',note:''}]})),key);
+  const legacy=await stored();
   await open();
   const title=page.getByLabel(/^交接名稱/);
   const status=(i,label)=>page.getByRole('group',{name:`第 ${i} 項狀態`,exact:true}).getByRole('button',{name:label,exact:true});
@@ -29,7 +31,7 @@ try{
   await status(1,'已完成').click();
   await status(2,'待追蹤').click();
   await page.getByLabel('第 2 項備註',{exact:true}).fill('合成待辦\n下一班確認');
-  assert.equal(await stored(),null);
+  assert.equal(await stored(),legacy);
   await btn('新增巡檢項目').click();
   await btn('下載交接文字').click();
   await page.getByRole('alert').getByText(/請填寫每個項目的名稱/).waitFor();
@@ -42,7 +44,7 @@ try{
   assert.match(body,/合成巡檢 inspection-canary/);
   assert.match(body,/已完成 1 項｜待追蹤 1 項｜未檢 1 項/);
   assert.match(body,/【待追蹤】\n・記錄現場觀察\n  合成待辦\n  下一班確認/);
-  assert.equal(await stored(),null);
+  assert.equal(await stored(),legacy);
   await btn('儲存本機草稿').click();
   await page.getByText('草稿已存在此瀏覽器。',{exact:true}).waitFor();
   const saved=await stored();assert.ok(saved);

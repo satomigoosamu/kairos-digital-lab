@@ -1,0 +1,231 @@
+import React, { useEffect, useId, useRef, useState } from 'react';
+import {
+  LIMITS, REMINDERS, eventOrder, exportCalendar, localDateKey, localEventDate, makeId,
+  readOrganizer, reminderDue, saveOrganizer, validEvent, validNote,
+} from './organizer.js';
+
+const pane = 'min-w-0 rounded-xl border border-zinc-200 bg-white p-4 dark:border-zinc-700 dark:bg-obsidian-surface sm:p-5';
+const muted = 'text-sm text-slateink dark:text-zinc-400';
+const button = 'inline-flex min-h-11 items-center justify-center rounded-lg border border-zinc-300 px-3 py-2 text-sm font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold dark:border-zinc-700';
+const primary = button + ' border-transparent bg-charcoal text-white dark:bg-gold dark:text-charcoal';
+const input = 'mt-1 min-h-11 w-full min-w-0 rounded-lg border border-zinc-300 bg-transparent px-3 py-2 text-base focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold dark:border-zinc-700';
+const cleanup = (value) => value.trim();
+const emptyNote = () => ({ title: '', body: '' });
+const emptyEvent = (reminder='none') => ({ title: '', day: localDateKey(), time: '09:00', reminder, detail: '' });
+const defaultKey = 'kdl.organizer.defaultReminder.v1';
+const storage = () => { try { return window.localStorage; } catch { return null; } };
+
+export default function OrganizerWorkspace({ onBack }) {
+  const uid = useId();
+  const [initial] = useState(() => readOrganizer(storage()));
+  const [data, setData] = useState(initial.data);
+  const [blocked, setBlocked] = useState(initial.blocked);
+  const [mode, setMode] = useState('notes');
+  const [note, setNote] = useState(emptyNote);
+  const [defaultReminder,setDefaultReminder] = useState(() => {
+    try { const value=storage()?.getItem(defaultKey); return REMINDERS.some(r=>r.id===value)?value:'none'; } catch { return 'none'; }
+  });
+  const [event,setEvent] = useState(()=>emptyEvent(defaultReminder));
+  const [month,setMonth] = useState(()=>{const now=new Date();return new Date(now.getFullYear(),now.getMonth(),1);});
+  const moveMonth=step=>setMonth(m=>{const n=new Date(m.getFullYear(),m.getMonth()+step,1);return n.getFullYear()>=1900&&n.getFullYear()<=9999?n:m;});
+  const dates=Array.from({length:new Date(month.getFullYear(),month.getMonth()+1,0).getDate()},(_,i)=>localDateKey(new Date(month.getFullYear(),month.getMonth(),i+1)));
+  function updateDefault(value){
+    if(!REMINDERS.some(r=>r.id===value))return;
+    setDefaultReminder(value);setEvent(current=>current.id?current:{...current,reminder:value});
+    try{const target=storage();if(!target)throw Error();target.setItem(defaultKey,value);setMessage('已更新新行程預設提醒。');}
+    catch{setMessage('本頁已更新預設提醒，瀏覽器未能儲存設定。');}
+  }
+  const [dayFilter, setDayFilter] = useState('');
+  const [message, setMessage] = useState('');
+  const [confirm, setConfirm] = useState(null);
+  const [alerts, setAlerts] = useState([]);
+  const shown = useRef(new Set());
+  const titleInput = useRef(null);
+
+  useEffect(() => {
+    function check() {
+      const now = Date.now();
+      const upcoming = reminderDue(data.events, now - 15 * 60000, now).filter(item => {
+        const token = [item.id, item.day, item.time, item.reminder].join('/');
+        if (shown.current.has(token)) return false;
+        shown.current.add(token);
+        return true;
+      });
+      if (upcoming.length) setAlerts(previous => [...previous, ...upcoming].slice(-10));
+    }
+    check();
+    const timer = window.setInterval(check, 15_000);
+    document.addEventListener('visibilitychange', check);
+    return () => { window.clearInterval(timer); document.removeEventListener('visibilitychange', check); };
+  }, [data.events]);
+
+  const ordered = [...data.events].sort(eventOrder);
+  const events = dayFilter ? ordered.filter(item => item.day === dayFilter) : ordered;
+
+  function persist(change, success) {
+    const target = storage();
+    const current = readOrganizer(target);
+    if (current.blocked) {
+      setBlocked(true);
+      setMessage('無法讀取本機資料，沒有覆寫原本的內容。');
+      return false;
+    }
+    const next = change(current.data);
+    if (!saveOrganizer(target, next)) {
+      setMessage('沒有儲存成功，請確認瀏覽器空間。原有資料不會變更。');
+      return false;
+    }
+    setData(next);
+    setMessage(success);
+    return true;
+  }
+
+  function submitNote(e) {
+    e.preventDefault();
+    const item = { ...note, id: note.id ?? makeId(), title: cleanup(note.title), body: note.body };
+    if (!validNote(item)) { setMessage('請輸入記事標題。'); return; }
+    if (!note.id && data.notes.length >= LIMITS.notes) { setMessage('記事已達上限，請先刪除不需要的記事。'); return; }
+    if (persist(current => ({ ...current, notes: current.notes.some(n => n.id === item.id)
+      ? current.notes.map(n => n.id === item.id ? item : n) : [item, ...current.notes] }), '記事已儲存。')) {
+      setNote(emptyNote());
+    }
+  }
+
+  function submitEvent(e) {
+    e.preventDefault();
+    const item = { ...event, id: event.id ?? makeId(), title: cleanup(event.title), detail: event.detail };
+    if (!validEvent(item) || !localEventDate(item.day, item.time)) { setMessage('請確認行程名稱、日期與時間。'); return; }
+    if (!event.id && data.events.length >= LIMITS.events) { setMessage('行程已達上限，請先刪除不需要的行程。'); return; }
+    if (persist(current => ({ ...current, events: current.events.some(n => n.id === item.id)
+      ? current.events.map(n => n.id === item.id ? item : n) : [item, ...current.events] }), '行程已儲存。')) {
+      setEvent(emptyEvent(defaultReminder));
+      if (dayFilter && dayFilter !== item.day) setDayFilter(item.day);
+    }
+  }
+
+  function edit(item) {
+    if (mode === 'notes') setNote({ ...item }); else setEvent({ ...item });
+    setMessage('');
+    titleInput.current?.focus();
+  }
+
+  function remove(kind, item) {
+    if (persist(current => ({ ...current, [kind]: current[kind].filter(entry => entry.id !== item.id) }),
+      kind === 'notes' ? '記事已刪除。' : '行程已刪除。')) {
+      if (kind === 'notes' && item.id === note.id) setNote(emptyNote());
+      if (kind === 'events' && item.id === event.id) setEvent(emptyEvent(defaultReminder));
+      setAlerts(previous => previous.filter(entry => entry.id !== item.id));
+      setConfirm(null);
+    }
+  }
+
+  function download(item) {
+    let url;
+    try {
+      const ics = exportCalendar(item);
+      url = URL.createObjectURL(new Blob([ics], { type: 'text/calendar;charset=utf-8' }));
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `KDL-${item.day}.ics`;
+      document.body.appendChild(link);
+      try { link.click(); } finally { link.remove(); }
+      setMessage('已準備行事曆檔，請用你的行事曆 App 匯入。');
+    } catch { setMessage('無法匯出行程，請重試。'); }
+    finally { if (url) window.setTimeout(() => URL.revokeObjectURL(url), 3000); }
+  }
+
+  function actions(kind, item) {
+    const confirming = confirm?.kind === kind && confirm?.id === item.id;
+    return <div className="mt-3 flex flex-wrap gap-2">
+      {kind === 'events' && <button type="button" className={button} onClick={() => download(item)} aria-label={`匯出 ${item.title} 的行事曆檔`}>匯出 .ics</button>}
+      {!blocked && (confirming ? <>
+        <button type="button" className={button} onClick={() => setConfirm(null)}>取消</button>
+        <button type="button" className={button + ' text-red-700 dark:text-red-300'} onClick={() => remove(kind, item)}>確認刪除</button>
+      </> : <>
+        <button type="button" className={button} onClick={() => edit(item)} aria-label={`編輯 ${item.title}`}>編輯</button>
+        <button type="button" className={button} onClick={() => setConfirm({ kind, id: item.id })} aria-label={`刪除 ${item.title}`}>刪除</button>
+      </>)}
+    </div>;
+  }
+
+  return <section aria-labelledby={`${uid}-title`} className="mx-auto max-w-5xl space-y-5 px-4 py-6 sm:px-6">
+    <header className="flex flex-wrap items-start justify-between gap-3 border-b border-zinc-200 pb-4 dark:border-zinc-800">
+      <div><h1 id={`${uid}-title`} className="text-xl font-bold">記事本與日曆</h1>
+        <p className={muted + ' mt-1'}>記下待辦和行程，資料只存這個瀏覽器。</p></div>
+      {typeof onBack === 'function' && <button type="button" className={button} onClick={onBack}>返回</button>}
+    </header>
+    <nav aria-label="記事與行程" className="flex flex-wrap gap-2">
+      {[['notes', '記事本'], ['calendar', '日曆']].map(([id, label]) => <button key={id} type="button" className={mode === id ? primary : button} aria-pressed={mode === id} onClick={() => { setMode(id); setMessage(''); setConfirm(null); }}>{label}</button>)}
+    </nav>
+    {blocked && <p role="alert">無法讀取記事與行程，沒有覆寫原本的內容。請確認瀏覽器的網站資料設定。</p>}
+    <p role="status" className={muted}>{message}</p>
+    {alerts.length > 0 && <aside className={pane} aria-label="行程提醒">
+      <div role="status">
+        <h2 className="font-semibold">行程提醒</h2>
+        <ul className="mt-2 space-y-1">{alerts.map((item, index) => <li key={`${item.id}-${index}`} className="break-words">{item.title}：{item.day} {item.time}</li>)}</ul>
+      </div>
+      <button type="button" className={button + ' mt-2'} onClick={() => setAlerts([])}>關閉提醒</button>
+    </aside>}
+    {mode === 'notes' ? <div className="grid gap-4 md:grid-cols-2">
+      {!blocked && <form className={pane + ' space-y-3'} onSubmit={submitNote}>
+        <h2 className="font-semibold">{note.id ? '編輯記事' : '新增記事'}</h2>
+        <label className="block text-sm">記事標題<input ref={titleInput} className={input} required maxLength={LIMITS.title} value={note.title} onChange={e => setNote({ ...note, title: e.target.value })} /></label>
+        <label className="block text-sm">內容<textarea className={input} rows={5} maxLength={LIMITS.body} value={note.body} onChange={e => setNote({ ...note, body: e.target.value })} /></label>
+        <div className="flex flex-wrap gap-2"><button className={primary}>儲存記事</button>{note.id && <button className={button} type="button" onClick={() => setNote(emptyNote())}>取消編輯</button>}</div>
+      </form>}
+      <section className={pane} aria-labelledby={`${uid}-notes`}>
+        <h2 id={`${uid}-notes`} className="font-semibold">我的記事</h2>
+        {data.notes.length ? <ul className="mt-2 divide-y divide-zinc-200 dark:divide-zinc-700">{data.notes.map(item => <li key={item.id} className="py-3">
+          <h3 className="break-words font-medium">{item.title}</h3><p className="whitespace-pre-wrap break-words text-sm">{item.body}</p>
+          {actions('notes', item)}
+        </li>)}</ul> : <p className={muted + ' mt-2'}>還沒有記事。</p>}
+      </section>
+    </div> : <>
+      <p className={muted}>提醒只會在這個模組開著時顯示。關掉網頁也想收到提醒，可以匯出 .ics 到你的行事曆，並確認 App 的通知設定。</p>
+      {!blocked && <details className={pane}><summary className="cursor-pointer text-sm">預設提醒設定</summary>
+        <label className="mt-2 block text-sm">新行程預設提醒<select aria-label="新行程預設提醒" className={input} value={defaultReminder} onChange={e=>updateDefault(e.target.value)}>
+          {REMINDERS.map(r=><option key={r.id} value={r.id}>{r.label}</option>)}
+        </select></label>
+      </details>}
+      <div className="grid gap-4 md:grid-cols-2">
+        {!blocked && <form className={pane + ' space-y-3'} onSubmit={submitEvent}>
+          <h2 className="font-semibold">{event.id ? '編輯行程' : '新增行程'}</h2>
+          <label className="block text-sm">行程名稱<input ref={titleInput} className={input} required maxLength={LIMITS.title} value={event.title} onChange={e => setEvent({ ...event, title: e.target.value })} /></label>
+          <label className="block text-sm">日期<input type="date" className={input} min="1900-01-01" max="9999-12-31" required value={event.day} onChange={e => setEvent({ ...event, day: e.target.value })} /></label>
+          <label className="block text-sm">時間<input type="time" className={input} required value={event.time} onChange={e => setEvent({ ...event, time: e.target.value })} /></label>
+          <label className="block text-sm">提醒<select aria-label="提醒" className={input} value={event.reminder} onChange={e => setEvent({ ...event, reminder: e.target.value })}>
+            {REMINDERS.map(reminder => <option key={reminder.id} value={reminder.id}>{reminder.label}</option>)}
+          </select></label>
+          <label className="block text-sm">備註<textarea className={input} rows={2} maxLength={LIMITS.detail} value={event.detail} onChange={e => setEvent({ ...event, detail: e.target.value })} /></label>
+          <div className="flex flex-wrap gap-2"><button className={primary}>儲存行程</button>{event.id && <button className={button} type="button" onClick={() => setEvent(emptyEvent(defaultReminder))}>取消編輯</button>}</div>
+        </form>}
+        <section className={pane} aria-labelledby={`${uid}-events`}>
+          <div aria-label="月曆" className="mb-3">
+            <div className="flex items-center justify-between gap-2">
+              <button type="button" className={button} onClick={()=>moveMonth(-1)}>上個月</button>
+              <span className="text-sm font-semibold">{month.getFullYear()} 年 {month.getMonth()+1} 月</span>
+              <button type="button" className={button} onClick={()=>moveMonth(1)}>下個月</button>
+            </div>
+            <div className="mt-2 grid grid-cols-7 gap-0.5 text-center">
+              {['日','一','二','三','四','五','六'].map(day=><span className={muted} key={day}>{day}</span>)}
+              {Array.from({length:month.getDay()},(_,i)=><span key={`blank-${i}`} aria-hidden="true" />)}
+              {dates.map((date,i)=>{
+                const total=ordered.filter(e=>e.day===date).length;
+                return <button key={date} type="button" aria-label={`${date}，${total} 個行程`} aria-pressed={dayFilter===date} onClick={()=>setDayFilter(date)} className="min-h-11 rounded-lg text-xs hover:bg-gold-muted focus-visible:outline focus-visible:outline-gold aria-pressed:bg-gold-muted aria-pressed:font-semibold">{i+1}{total>0&&<span className="block leading-none text-gold" aria-hidden="true">•</span>}</button>;
+              })}
+            </div>
+          </div>
+          <h2 id={`${uid}-events`} className="font-semibold">行程列表</h2>
+          <label className="mt-2 block text-sm">依日期篩選<input type="date" className={input} value={dayFilter} onChange={e => setDayFilter(e.target.value)} /></label>
+          {dayFilter && <button className={button + ' mt-2'} type="button" onClick={() => setDayFilter('')}>查看所有日期</button>}
+          {events.length ? <ul className="mt-2 divide-y divide-zinc-200 dark:divide-zinc-700">{events.map(item => <li key={item.id} className="py-3">
+            <h3 className="break-words font-medium">{item.title}</h3>
+            <p className={muted}>{item.day} {item.time}・{REMINDERS.find(reminder => reminder.id === item.reminder).label}</p>
+            {item.detail && <p className="mt-1 whitespace-pre-wrap break-words text-sm">{item.detail}</p>}
+            {actions('events', item)}
+          </li>)}</ul> : <p className={muted + ' mt-2'}>{dayFilter ? '這天沒有行程。' : '還沒有行程。'}</p>}
+        </section>
+      </div>
+    </>}
+  </section>;
+}

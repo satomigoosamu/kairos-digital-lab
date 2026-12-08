@@ -5,7 +5,6 @@ import EngineeringWorkspace from '../modules/engineering/EngineeringWorkspace';
 import EngineeringConverter from '../modules/converter/EngineeringConverter';
 import BasicCalculator from '../modules/calculator/BasicCalculator';
 import AiToolsWorkspace from '../modules/ai/AiToolsWorkspace';
-import PromptBuilder from '../modules/prompt/PromptBuilder';
 import FocusTimer from '../modules/focus/FocusTimer';
 import HelpCenterWorkspace from '../modules/help/HelpCenterWorkspace';
 import { MODULES, NAVIGATION, getModule, modulesForDomain } from './moduleRegistry';
@@ -13,10 +12,12 @@ import { MODULES, NAVIGATION, getModule, modulesForDomain } from './moduleRegist
 const components = Object.freeze({
   study: StudyWorkspace, 'morse-lab': lazy(() => import('../modules/morse/MorseWorkspace')), 'engineering-legacy': EngineeringWorkspace,
   'g18-converter': EngineeringConverter, 'g19-calculator': BasicCalculator,
-  'ai-question-bank': AiToolsWorkspace, 'g20-prompt': PromptBuilder,
+  'ai-question-bank': AiToolsWorkspace,
   'g17-focus': FocusTimer, 'help-center': HelpCenterWorkspace,
   'text-lab': lazy(() => import('../modules/text/TextWorkspace')),
-  inspection: lazy(() => import('../modules/inspection/InspectionWorkspace')),
+  organizer: lazy(() => import('../modules/organizer/OrganizerWorkspace')),
+  'document-tools': lazy(() => import('../modules/documentTools/DocumentToolsWorkspace')),
+  'business-interest': lazy(() => import('../modules/business/InterestWorkspace')),
 });
 const icons = { study: GraduationCap, engineering: Wrench, ai: Cpu, focus: Timer };
 export const DOMAINS = NAVIGATION.map(n => ({ ...n, icon: icons[n.id] }));

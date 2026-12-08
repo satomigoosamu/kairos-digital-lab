@@ -8,7 +8,7 @@ import {serializePreferencesBackup,validatePreferencesBackup} from '../src/utils
 import {serializeConverterBackup,validateConverterBackup} from '../src/modules/converter/converterBackup.js';
 // These are synthetic legacy-format fixtures, not real user data or old executable snapshots.
 const cases=[
- {name:'workbench',key:WORKBENCH_KEY,read:loadWorkbench,write:saveWorkbench,valid:{version:1,pinnedModuleIds:['g20-prompt','study']},changed:{version:1,pinnedModuleIds:[]},unsupported:{version:9,pinnedModuleIds:['study']},invalid:{version:1,pinnedModuleIds:'study'},export:serializeWorkbenchBackup,validate:validateWorkbenchBackup},
+ {name:'workbench',key:WORKBENCH_KEY,read:loadWorkbench,write:saveWorkbench,valid:{version:1,pinnedModuleIds:['organizer','study']},changed:{version:1,pinnedModuleIds:[]},unsupported:{version:9,pinnedModuleIds:['study']},invalid:{version:1,pinnedModuleIds:'study'},export:serializeWorkbenchBackup,validate:validateWorkbenchBackup},
  {name:'preferences',key:PREFS_KEY,read:readPreferences,write:writePreferences,valid:{darkMode:false,activeDomain:'focus',activeTabId:'synthetic-local'},changed:{darkMode:true,activeDomain:'catalog',activeTabId:'synthetic-local'},unsupported:{darkMode:false,activeDomain:'future-page'},invalid:{darkMode:'false'},export:serializePreferencesBackup,validate:validatePreferencesBackup},
  {name:'converter',key:STORAGE_KEY,read:load,write:save,valid:{version:1,pinned:['temperature'],shortcuts:[],history:[],precision:8},changed:{version:1,pinned:[],shortcuts:[],history:[],precision:2},unsupported:{version:9,pinned:['pressure']},invalid:null,export:serializeConverterBackup,validate:validateConverterBackup},
 ];

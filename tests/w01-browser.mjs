@@ -70,12 +70,11 @@ try {
     await checkWidth();
 
     await button('AI 工具').click();
-    await button('Prompt 範本').click();
-    await page.locator('.g20 textarea').first().fill('Synthetic task');
-    const prompt = page.locator('.g20');
-    assert.equal(await prompt.getAttribute('data-theme'), 'dark');
+    await page.getByRole('heading',{name:/題庫指令產生器/}).waitFor();
+    assert.equal(await page.getByRole('button',{name:'Prompt 範本',exact:true}).count(),0);
+    assert.equal(await page.evaluate(()=>document.documentElement.classList.contains('dark')),true);
     await page.getByRole('button', { name: /切換至暖紙白/ }).click();
-    assert.equal(await prompt.getAttribute('data-theme'), 'light');
+    assert.equal(await page.evaluate(()=>document.documentElement.classList.contains('dark')),false);
     assert.equal(await lightMark.isVisible(),true);
     assert.equal(await darkMark.isVisible(),false);
     assert.equal(await lightMark.getAttribute('alt'),'');

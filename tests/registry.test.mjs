@@ -13,10 +13,10 @@ test('registry rejects unknown categories, entries and lifecycle contracts', () 
 test('legacy entry compatibility preserves tools, order and free access', () => {
   assert.deepEqual(NAVIGATION.map(n=>n.id), ['study','engineering','ai','focus']);
   assert.deepEqual(modulesForDomain('engineering').map(m=>m.legacyEntry.toolId), ['legacy','converter','calculator']);
-  assert.deepEqual(modulesForDomain('ai').map(m=>m.legacyEntry.toolId), ['question-bank','prompt']);
+  assert.deepEqual(modulesForDomain('ai').map(m=>m.legacyEntry.toolId), ['question-bank']);
   assert.equal(getModule('g17-focus').lifecycle, 'keep-mounted');
   assert.equal(getModule('help-center').surface, 'global-support');
-  assert.equal(CATEGORIES.length, 6);
+  assert.equal(CATEGORIES.length, 7);
   assert.ok(MODULES.every(m=>m.access==='free'));
   assert.equal(getModule('unknown'), undefined);
 });
