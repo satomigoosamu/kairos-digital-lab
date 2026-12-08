@@ -36,6 +36,16 @@ try {
     return route.fulfill({path:staticDir+suffix,headers:path==='/'?{'content-security-policy':header}:{}});
    });
   }
+  // Lower-level automation cannot select a native iOS share target. Verify only that the
+  // app hands individual Files to the OS from a user click, with the per-file alternative.
+  await p.addInitScript(()=>{
+   window.kdlSheetAvailable=true;window.kdlSheetClose=false;
+   Object.defineProperty(navigator,'canShare',{configurable:true,value:({files})=>window.kdlSheetAvailable&&files.every(file=>file instanceof File)});
+   Object.defineProperty(navigator,'share',{configurable:true,value:async({files})=>{
+    if(window.kdlSheetClose)throw new DOMException('User cancelled','AbortError');
+    window.kdlSharePayload=await Promise.all(files.map(async f=>[f.name,f.type,...new Uint8Array(await f.slice(0,3).arrayBuffer())]));
+   }});
+  });
   await p.goto(mobileWebkit?'https://kdl.test/':process.env.BASE_URL||'http://127.0.0.1:5173');
   const btn=name=>p.getByRole('button',{name,exact:true});
   const dl=name=>p.getByRole('link',{name,exact:true});
@@ -102,11 +112,51 @@ try {
    assert.equal(await p.locator('img[alt$="頁預覽"]').count(),0);
    assert.equal(await p.getByRole('link',{name:/下載 (PNG|JPG)/}).count(),0);
   }
+  const mode=p.getByLabel('匯出範圍',{exact:true});
+  const links=p.getByRole('list',{name:'已轉出的圖片'}).getByRole('link');
+  await file.setInputFiles(payload);
+  await mode.selectOption('range');
+  const range=p.getByLabel('頁碼範圍',{exact:true});
+  await range.fill('1,1');
+  await btn('轉成圖片').click();
+  await p.getByRole('alert').filter({hasText:'重複'}).waitFor();
+  await range.fill('３，1');
+  await btn('轉成圖片').click();
+  await p.getByText('2 張圖片可下載。',{exact:true}).waitFor();
+  assert.deepEqual(await links.evaluateAll(nodes=>nodes.map(n=>n.download)),['page-003.png','page-001.png']);
+  const [png]=await Promise.all([p.waitForEvent('download'),p.getByRole('link',{name:'下載第 3 頁',exact:true}).click()]);
+  assert.deepEqual([...(await readFile(await png.path())).subarray(0,8)],[137,80,78,71,13,10,26,10]);
+  assert.equal(await p.locator('a[download$=".zip"]').count(),0);
+  await p.evaluate(()=>{window.kdlSheetClose=true;});
+  await btn('一次儲存這批').click();
+  await p.getByText('已關閉系統選單，圖片仍在下方。',{exact:true}).waitFor();
+  assert.equal(await links.count(),2);
+  await p.evaluate(()=>{window.kdlSheetClose=false;});
+  await btn('一次儲存這批').click();
+  await p.waitForFunction(()=>Array.isArray(window.kdlSharePayload));
+  assert.deepEqual(await p.evaluate(()=>window.kdlSharePayload),[
+    ['page-003.png','image/png',137,80,78],['page-001.png','image/png',137,80,78],
+  ]);
+  await p.evaluate(()=>{window.kdlSheetAvailable=false;});
+  await mode.selectOption('all');
+  assert.equal(await links.count(),0);
+  await format.selectOption('jpg');
+  await btn('轉成圖片').click();
+  await p.getByText('3 張圖片可下載。',{exact:true}).waitFor();
+  assert.deepEqual(await links.evaluateAll(nodes=>nodes.map(n=>n.download)),['page-001.jpg','page-002.jpg','page-003.jpg']);
+  assert.equal(await btn('一次儲存這批').count(),0);
+  await p.getByText('這個瀏覽器無法一次儲存這批圖片，可逐張下載。',{exact:true}).waitFor();
+  const [jpg]=await Promise.all([p.waitForEvent('download'),p.getByRole('link',{name:'下載第 2 頁',exact:true}).click()]);
+  assert.deepEqual([...(await readFile(await jpg.path())).subarray(0,3)],[255,216,255]);
+  await file.setInputFiles(wrong);
+  await p.getByRole('alert').filter({hasText:'不是有效的 PDF'}).waitFor();
+  assert.equal(await links.count(),0);
   await p.evaluate(()=>{
    const original=HTMLCanvasElement.prototype.toBlob;
    HTMLCanvasElement.prototype.toBlob=function(callback,...rest){original.call(this,blob=>{window.kdlPdfRasterPending=()=>callback(blob);},...rest);};
   });
   await file.setInputFiles(payload);
+  await mode.selectOption('single');
   await p.waitForFunction(()=>typeof window.kdlPdfRasterPending==='function');
   await btn('取消預覽').click();
   await p.evaluate(()=>window.kdlPdfRasterPending());
@@ -114,7 +164,7 @@ try {
   assert.equal(await p.getByRole('link',{name:/下載 (PNG|JPG)/}).count(),0);
   assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   assert.deepEqual(errors,[]);assert.deepEqual(outbound,[]);
-  console.log(`PASS PDF→image ${mobileWebkit?'WebKit':'Chromium'} ${width}px: actual PNG/JPG colors, asymmetric orientation, rotated page, CJK grouped layout, 4MP cap, password/malformed/101-page refusal, cancel, no uploads`);
+  console.log(`PASS PDF→image ${mobileWebkit?'WebKit':'Chromium'} ${width}px: actual PNG/JPG colors, asymmetric orientation, rotated page, CJK grouped layout, 4MP cap, password/malformed/101-page refusal, cancel, no uploads, separate files, selected/all, system share mock and fallback`);
   await p.close();
  }
 }finally{await browser.close();}
