@@ -10,6 +10,15 @@ try {
     page.on('pageerror', error => errors.push(error.message));
     await page.goto(process.env.BASE_URL || 'http://127.0.0.1:5173');
     const button = name => page.getByRole('button', { name, exact: true });
+    const darkMark=page.locator('header img[src="/brand/kdl-mark-dark.svg"]');
+    const lightMark=page.locator('header img[src="/brand/kdl-mark-light.svg"]');
+    assert.equal(await darkMark.isVisible(),true);
+    assert.equal(await lightMark.isVisible(),false);
+    assert.equal(await darkMark.getAttribute('alt'),'');
+    await darkMark.evaluate(e=>e.decode());
+    assert.equal(await darkMark.evaluate(e=>e.complete&&e.naturalWidth>0),true);
+    assert.equal(await page.locator('link[rel="icon"][type="image/svg+xml"]').getAttribute('href'),'/brand/kdl-mark-dark.svg');
+    assert.equal(await page.locator('link[rel="apple-touch-icon"]').getAttribute('href'),'/brand/kdl-touch-180.png');
     const checkWidth = async () => {
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     };
@@ -67,6 +76,9 @@ try {
     assert.equal(await prompt.getAttribute('data-theme'), 'dark');
     await page.getByRole('button', { name: /切換至暖紙白/ }).click();
     assert.equal(await prompt.getAttribute('data-theme'), 'light');
+    assert.equal(await lightMark.isVisible(),true);
+    assert.equal(await darkMark.isVisible(),false);
+    assert.equal(await lightMark.getAttribute('alt'),'');
     await checkWidth();
     // Existing G18 settings survive remount and refresh without a migration.
     await page.evaluate(() => localStorage.setItem('kairos.g18.converter.v1', JSON.stringify({version:1,pinned:['temperature'],shortcuts:[],history:[],precision:6})));

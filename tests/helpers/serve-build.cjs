@@ -27,6 +27,9 @@ async function serveBuild(target) {
       if (/^\/src\/utils\/[\w.-]+\.js$/.test(pathname)) {
         return route.fulfill({ contentType: 'text/javascript', body: await bundle(pathname) });
       }
+    if (/^\/brand\/kdl-(?:mark-(?:dark|light)\.svg|favicon-32\.png|touch-180\.png)$/.test(pathname)) {
+      return route.fulfill({ path: resolve(`dist${pathname}`), contentType: pathname.endsWith('.svg') ? 'image/svg+xml' : 'image/png' });
+    }
     if (!/^\/assets\/[\w.-]+$/.test(pathname)) return route.fulfill({ status: 404 });
     return route.fulfill({ path: resolve(`dist${pathname}`) });
   });

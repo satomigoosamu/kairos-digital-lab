@@ -193,9 +193,8 @@ export default function App() {
       <header className="border-b border-zinc-200 bg-white dark:border-zinc-800 dark:bg-obsidian-surface">
         <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-1.5 px-4 py-1.5 sm:gap-3 sm:px-6 sm:py-3.5">
           <div className="flex items-center gap-3">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-gold/60 bg-charcoal font-mono text-sm font-bold text-gold">
-              K
-            </div>
+            <img src="/brand/kdl-mark-light.svg" alt="" width="32" height="32" className="h-8 w-8 shrink-0 dark:hidden" />
+            <img src="/brand/kdl-mark-dark.svg" alt="" width="32" height="32" className="hidden h-8 w-8 shrink-0 dark:block" />
             <div>
               <div className="flex items-center gap-2">
                 <span className="text-sm font-bold tracking-tight text-charcoal dark:text-zinc-100">
