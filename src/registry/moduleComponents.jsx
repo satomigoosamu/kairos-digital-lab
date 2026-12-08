@@ -18,6 +18,9 @@ const components = Object.freeze({
   organizer: lazy(() => import('../modules/organizer/OrganizerWorkspace')),
   'document-tools': lazy(() => import('../modules/documentTools/DocumentToolsWorkspace')),
   'business-interest': lazy(() => import('../modules/business/InterestWorkspace')),
+  'qr-maker': lazy(() => import('../modules/qr/QrWorkspace')),
+  'pdf-pages': lazy(() => import('../modules/pdfPages/PdfPagesWorkspace')),
+  'sheet-tools': lazy(() => import('../modules/sheetTools/SheetToolsWorkspace')),
 });
 const icons = { study: GraduationCap, engineering: Wrench, ai: Cpu, focus: Timer };
 export const DOMAINS = NAVIGATION.map(n => ({ ...n, icon: icons[n.id] }));

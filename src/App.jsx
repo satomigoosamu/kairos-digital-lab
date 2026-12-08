@@ -42,6 +42,7 @@ const FocusTimer = getModuleComponent('g17-focus');
 const CATALOG_TOOLS = Object.freeze({
   text: getModuleComponent('text-lab'), organizer: getModuleComponent('organizer'),
   documents: getModuleComponent('document-tools'), business: getModuleComponent('business-interest'),
+  qr: getModuleComponent('qr-maker'), 'pdf-pages': getModuleComponent('pdf-pages'), 'sheet-tools': getModuleComponent('sheet-tools'),
 });
 const ArchiveInspection = lazy(() => import('./modules/inspection/InspectionWorkspace'));
 const FOCUS_DOCK_KEY = 'kdl.focusDock.v1';

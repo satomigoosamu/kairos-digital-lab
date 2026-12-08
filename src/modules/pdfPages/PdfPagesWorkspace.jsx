@@ -1,0 +1,142 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { ArrowDown, ArrowLeft, ArrowUp, Download } from 'lucide-react';
+import { PDF_PAGE_LIMITS, PdfPagesError, validatePdfBatch } from './pdfPages.mjs';
+
+const secondary = 'inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-zinc-300 px-3 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-gold disabled:opacity-40 dark:border-zinc-700';
+const primary = 'inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg bg-charcoal px-4 text-sm font-semibold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-gold disabled:opacity-40 dark:bg-gold dark:text-charcoal';
+const panel = 'min-w-0 space-y-3 rounded-xl border border-zinc-200 bg-white p-3 dark:border-zinc-800 dark:bg-obsidian-surface sm:p-4';
+const muted = 'text-sm text-slateink dark:text-zinc-400';
+
+export default function PdfPagesWorkspace({ onBack }) {
+  const title = useRef(null);
+  const active = useRef(null);
+  const [mode, setMode] = useState('merge');
+  const [entries, setEntries] = useState([]);
+  const [ranges, setRanges] = useState('');
+  const [result, setResult] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    title.current?.focus();
+    return () => {
+      active.current?.abort();
+      active.current = null;
+    };
+  }, []);
+
+  function clearResult() {
+    active.current?.abort();
+    active.current = null;
+    setResult(null);
+    setError('');
+    setBusy(false);
+  }
+
+  function changeMode(value) {
+    clearResult();
+    setMode(value);
+    setEntries([]);
+    setRanges('');
+  }
+
+  function chooseFiles(event) {
+    const files = Array.from(event.currentTarget.files || []);
+    event.currentTarget.value = '';
+    if (!files.length) return;
+    clearResult();
+    setEntries([]);
+    if (files.length > PDF_PAGE_LIMITS.files) {
+      setError('一次最多處理 6 份 PDF。');
+      return;
+    }
+    try {
+      // Stage one file in merge mode; don't start processing until at least two are chosen.
+      validatePdfBatch(files, mode === 'merge' && files.length === 1 ? 'extract' : mode);
+      setEntries(files.map((file, id) => ({ file, id })));
+    } catch (error) {
+      setError(error.message);
+    }
+  }
+
+  function move(index, offset) {
+    clearResult();
+    setEntries(current => {
+      const target = index + offset;
+      if (target < 0 || target >= current.length) return current;
+      const next = [...current];
+      [next[index], next[target]] = [next[target], next[index]];
+      return next;
+    });
+  }
+
+  async function processFiles() {
+    clearResult();
+    const request = new AbortController();
+    active.current = request;
+    setBusy(true);
+    try {
+      const { processPdfPages } = await import('./processPdfPages.mjs');
+      if (request.signal.aborted) return;
+      const next = await processPdfPages(entries.map(({ file }) => file), { mode, ranges, signal: request.signal });
+      if (active.current === request) setResult(next);
+    } catch (error) {
+      if (active.current === request) setError(error instanceof PdfPagesError ? error.message : '無法產生 PDF，請確認原檔或減少頁數後再試。');
+    } finally {
+      if (active.current === request) {
+        active.current = null;
+        setBusy(false);
+      }
+    }
+  }
+
+  function download() {
+    const url = URL.createObjectURL(new Blob([result.bytes], { type: 'application/pdf' }));
+    const button = document.createElement('a');
+    button.href = url;
+    button.download = mode === 'merge' ? 'merged.pdf' : 'pages.pdf';
+    document.body.append(button);
+    try { button.click(); } finally {
+      button.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+  }
+
+  return <section aria-labelledby="kdl-pdf-pages-title" className="mx-auto max-w-5xl space-y-4 px-4 py-5 sm:px-6">
+    <button type="button" onClick={onBack} className={secondary}><ArrowLeft size={16} aria-hidden="true" />返回模組中心</button>
+    <header>
+      <h1 id="kdl-pdf-pages-title" tabIndex={-1} ref={title} className="text-xl font-bold">PDF 合併與拆分</h1>
+      <p className={'mt-1 ' + muted}>檔案只在這台裝置處理，不會上傳。</p>
+    </header>
+    <div role="group" aria-label="PDF 頁面工具" className="flex flex-wrap gap-2">
+      {[['merge', '合併 PDF'], ['extract', '擷取頁面']].map(([value, label]) => <button key={value} type="button" aria-pressed={mode === value} onClick={() => { if (mode !== value) changeMode(value); }} className={secondary + ' aria-pressed:border-gold aria-pressed:font-semibold'}>{label}</button>)}
+    </div>
+    <div className={panel}>
+      <label htmlFor="kdl-pdf-page-files" className="block text-sm font-semibold">{mode === 'merge' ? '選擇要合併的 PDF' : '選擇 PDF'}</label>
+      <input key={mode} id="kdl-pdf-page-files" type="file" accept=".pdf,application/pdf" multiple={mode === 'merge'} aria-describedby="kdl-pdf-pages-limits" onChange={chooseFiles} className="block min-h-11 w-full min-w-0 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-gold file:mr-2 file:min-h-11 file:rounded-lg file:border file:border-zinc-400 file:bg-paper file:px-3 file:text-sm dark:file:bg-obsidian dark:file:text-white" />
+      <p id="kdl-pdf-pages-limits" className={muted}>{mode === 'merge' ? '一次選 2–6 份，每份 10 MiB，合計 24 MiB、100 頁。' : '上限 10 MiB、100 頁。'}</p>
+      {entries.length > 0 && <ol aria-label={mode === 'merge' ? '合併順序' : '已選檔案'} className="divide-y divide-zinc-200 dark:divide-zinc-700">
+        {entries.map(({ file, id }, index) => <li className="flex items-center justify-between gap-2 py-1 text-sm" key={id}>
+          <span className="min-w-0 break-words">{mode === 'merge' ? `${index + 1}. ` : ''}{file.name}</span>
+          {mode === 'merge' && <div className="flex shrink-0 gap-1">
+            <button type="button" onClick={() => move(index, -1)} disabled={index === 0} className={secondary} aria-label={`上移 ${file.name}`}><ArrowUp size={16} aria-hidden="true" /></button>
+            <button type="button" onClick={() => move(index, 1)} disabled={index === entries.length - 1} className={secondary} aria-label={`下移 ${file.name}`}><ArrowDown size={16} aria-hidden="true" /></button>
+          </div>}
+        </li>)}
+      </ol>}
+      {mode === 'extract' && <div className="space-y-1.5">
+        <label htmlFor="kdl-pdf-page-ranges" className="block text-sm font-semibold">頁碼</label>
+        <input id="kdl-pdf-page-ranges" value={ranges} maxLength={800} placeholder="例如 1, 3-5" aria-describedby="kdl-pdf-range-help" onChange={event => { clearResult(); setRanges(event.currentTarget.value); }} className="block min-h-11 w-full rounded-lg border border-zinc-300 bg-paper px-2.5 text-base focus-visible:outline focus-visible:outline-2 focus-visible:outline-gold dark:border-zinc-700 dark:bg-obsidian" />
+        <p id="kdl-pdf-range-help" className={muted}>按輸入順序輸出，不接受重複頁。</p>
+      </div>}
+      <p className={muted}>新檔不保留書籤、簽章、表單、連結、註解與文件標籤。這不是遮蔽或去識別工具。</p>
+      {error && <p role="alert" className="text-sm text-red-700 dark:text-red-300">{error}</p>}
+      <div className="flex flex-wrap items-center gap-2">
+        <button type="button" className={primary} disabled={busy || entries.length < (mode === 'merge' ? 2 : 1) || (mode === 'extract' && !ranges.trim())} onClick={processFiles}>{mode === 'merge' ? '合併' : '擷取'}</button>
+        {busy && <button type="button" className={secondary} onClick={clearResult}>取消</button>}
+      </div>
+      <p role="status" className={muted}>{busy ? '正在處理 PDF…' : result ? `完成，共 ${result.pageCount} 頁。` : ''}</p>
+      {result && <button type="button" className={secondary} onClick={download}><Download size={16} aria-hidden="true" />下載 PDF</button>}
+    </div>
+  </section>;
+}

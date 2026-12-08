@@ -19,16 +19,16 @@ try {
     await button('調整常用工具').click();
     for (const checkbox of await page.getByRole('checkbox').all()) await checkbox.check();
     await button('完成調整').click();
-    assert.equal(await page.getByRole('button',{name:/^開啟/}).count(),11);
+    assert.equal(await page.getByRole('button',{name:/^開啟/}).count(),14);
     for (const [label,selector] of [
       ['題庫練習室','study'],['摩斯電碼','morse'],['常用單位換算','legacy'],['個人化換算','converter'],
-      ['基礎計算機','calculator'],['題庫指令','question-bank'],['番茄鐘','focus'],['文字整理與比對','text'],['記事本與日曆','organizer'],['文書工具','documents'],['單利與複利計算機','business'],
+      ['基礎計算機','calculator'],['題庫指令','question-bank'],['番茄鐘','focus'],['文字整理與比對','text'],['記事本與日曆','organizer'],['文書工具','documents'],['單利與複利計算機','business'],['QR Code 產生器','qr'],['PDF 合併與拆分','pdf-pages'],['CSV 與 Excel 互轉','sheet-tools'],
     ]) {
       await button(`開啟${label}`).click();
       if (selector==='calculator') await page.getByLabel('算式',{exact:true}).waitFor();
       else if (selector==='converter') await page.getByRole('heading',{name:'工程單位換算',exact:true}).waitFor();
       else if (selector==='morse') await page.getByRole('heading',{name:'摩斯電碼',exact:true}).waitFor();
-      else if (['organizer','documents','business'].includes(selector)) await page.getByRole('heading',{name:label,exact:true}).waitFor();
+      else if (['organizer','documents','business','qr','pdf-pages','sheet-tools'].includes(selector)) await page.getByRole('heading',{name:label,exact:true}).waitFor();
       else if (selector==='text') await page.getByRole('heading',{name:'文字整理與比對',exact:true}).waitFor();
       else if (selector==='study') await button('校正題庫').waitFor();
       else if (selector!=='focus') assert.equal(await button(label).getAttribute('aria-pressed'),'true');
@@ -60,7 +60,7 @@ try {
     await page.getByText(/無法讀取工作台設定，暫用預設/).waitFor();
     assert.equal(await page.evaluate(()=>localStorage.getItem('kairos_workbench_v1')),'{invalid');
     assert.deepEqual(errors,[]);
-    console.log(`PASS W02 ${width}px: eleven direct entries, pins, empty/reload, keyboard, quota/corrupt data, two projects retained, focus keeps running`);
+    console.log(`PASS W02 ${width}px: fourteen direct entries, pins, empty/reload, keyboard, quota/corrupt data, two projects retained, focus keeps running`);
     await page.close();
   }
 } finally { await browser.close(); }

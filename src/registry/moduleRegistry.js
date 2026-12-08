@@ -40,6 +40,9 @@ export const MODULES = Object.freeze([
   ]),
   define('document-tools','文書工具','documents','catalog','documents',['KDL-DOC-001'],'active-only',[]),
   define('business-interest','單利與複利計算機','business','catalog','business',['KDL-BIZ-001'],'active-only',[]),
+  define('qr-maker', 'QR Code 產生器', 'business', 'catalog', 'qr', ['KDL-QR-001'], 'active-only', []),
+  define('pdf-pages', 'PDF 合併與拆分', 'documents', 'catalog', 'pdf-pages', ['KDL-PDF-002'], 'active-only', []),
+  define('sheet-tools', 'CSV 與 Excel 互轉', 'documents', 'catalog', 'sheet-tools', ['KDL-SHEET-001'], 'active-only', []),
   define('help-center', '使用說明與 FAQ', null, 'support', null, ['G11', 'G12'], 'global-dialog', []),
 ]);
 

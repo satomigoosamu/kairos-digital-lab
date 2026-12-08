@@ -1,6 +1,9 @@
 import { CATEGORIES, MODULES } from './moduleRegistry.js';
 // Shared, public descriptions only. Search never reads project or user content.
 export const MODULE_DETAILS = Object.freeze({
+  'qr-maker': { description: '把文字或網址轉成 QR Code，下載 PNG 或 SVG。', keywords: 'QR 二維碼 QR碼 條碼 網址 產生 二維條碼' },
+  'pdf-pages': { description: '依檔案順序合併 PDF，或選頁另存。', keywords: 'PDF 合併 拆分 分割 頁數 抽頁 merge split' },
+  'sheet-tools': { description: 'CSV 與 Excel 互轉，可選要匯出的工作表。', keywords: 'CSV XLSX Excel 表格 工作表 試算表 轉檔' },
   organizer: { description: '寫備忘錄、排日曆及設定提醒。', keywords: '記事本 備忘錄 日曆 記事 交接 待辦 提醒 calendar notes' },
   'document-tools': { description: '抽出 PDF 文字、統計字數。', keywords: 'PDF 轉 TXT PDF轉文字 字數統計 文書 文件 工具' },
   'business-interest': { description: '試算單利、複利和到期金額。', keywords: '本金 利息 單利 複利 試算 計算 商業 compound interest' },
