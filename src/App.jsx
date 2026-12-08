@@ -42,6 +42,7 @@ const FocusTimer = getModuleComponent('g17-focus');
 const CATALOG_TOOLS = Object.freeze({
   text: getModuleComponent('text-lab'), organizer: getModuleComponent('organizer'),
   documents: getModuleComponent('document-tools'), business: getModuleComponent('business-interest'),
+  'business-fee': getModuleComponent('business-fee'),
   'business-offer': getModuleComponent('business-offer'),
   'business-margin': getModuleComponent('business-margin'),
   qr: getModuleComponent('qr-maker'), 'pdf-pages': getModuleComponent('pdf-pages'), 'sheet-tools': getModuleComponent('sheet-tools'), 'image-pdf': getModuleComponent('image-pdf'), 'pdf-image': getModuleComponent('pdf-image'),
