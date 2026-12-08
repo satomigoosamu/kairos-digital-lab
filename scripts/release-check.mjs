@@ -1,5 +1,6 @@
 import {spawnSync} from 'node:child_process';
 import {readFileSync,writeFileSync,existsSync,rmSync} from 'node:fs';
+import {prepareReleaseBrowser} from './prepare-release-browser.mjs';
 
 const npmCli=process.env.npm_execpath;
 if(!npmCli)throw new Error('Run with npm run release:check');
@@ -11,14 +12,28 @@ if(existsSync('dist/release.json'))rmSync('dist/release.json');
 function npm(args){
  const result=spawnSync(process.execPath,[npmCli,...args],{stdio:'inherit',env:process.env});
  if(result.error)throw result.error;
- if(result.status!==0)process.exit(result.status||1);
+ if(result.status!==0)throw new Error('Release command failed: npm '+args.join(' '));
 }
 npm(['test']);
 npm(['run','build']);
-// Cloudflare's Linux build must install its own browser and OS libraries.
-// Local verification may explicitly reuse an existing browser executable.
-if(!process.env.BROWSER_EXE)npm(['exec','--','playwright','install',...(process.platform==='linux'?['--with-deps']:[]),'chromium']);
-npm(['run','test:browser:build']);
+// The CI worker is unprivileged. Never attempt a system package install.
+let browser;
+try{
+ if(!process.env.BROWSER_EXE){
+  if(process.platform==='linux'&&process.arch==='x64'){
+   browser=await prepareReleaseBrowser(npmCli);
+   process.env.BROWSER_EXE=browser.executable;
+  }else{
+   npm(['exec','--','playwright','install','chromium']);
+  }
+ }
+ npm(['run','test:browser:build']);
+ const morse=spawnSync(process.execPath,['tests/morse-browser.mjs','--release'],{stdio:'inherit',env:process.env});
+ if(morse.error)throw morse.error;
+ if(morse.status!==0)throw new Error('Release command failed: Morse browser checks');
+}finally{
+ await browser?.cleanup();
+}
 const git=spawnSync('git',['rev-parse','HEAD'],{encoding:'utf8',stdio:['ignore','pipe','ignore']});
 const sha=git.status===0?git.stdout.trim():null;
 if(process.env.CI&&(!sha||!/^[a-f0-9]{40}$/.test(sha)))throw new Error('Cannot identify release commit');

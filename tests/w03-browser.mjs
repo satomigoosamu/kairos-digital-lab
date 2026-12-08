@@ -12,7 +12,7 @@ try {
   await page.getByRole('heading',{name:'模組中心',exact:true}).waitFor();
   const categories=page.getByRole('navigation',{name:'模組分類',exact:true});
   const search=page.getByRole('searchbox',{name:'搜尋工具',exact:true});
-  assert.equal(await page.getByRole('button',{name:/^開啟/}).count(),7);
+  assert.equal(await page.getByRole('button',{name:/^開啟/}).count(),8);
   await search.fill(' ＰＲＯＭＰＴ ');
   assert.equal(await page.getByRole('button',{name:/^開啟/}).count(),2);
   await button('開啟Prompt 範本').click();await page.locator('.g20').waitFor();
@@ -30,7 +30,7 @@ try {
    assert.equal(await page.getByRole('button',{name:/^開啟/}).count(),0);
   }
   await button('查看全部工具').click();
-  assert.equal(await page.getByRole('button',{name:/^開啟/}).count(),7);
+  assert.equal(await page.getByRole('button',{name:/^開啟/}).count(),8);
   await search.fill('<script>');await page.getByRole('heading',{name:'找不到符合條件的工具',exact:true}).waitFor();
   await button('查看全部工具').click();
   await search.fill('timer');await button('開啟番茄鐘').click();

@@ -1,7 +1,9 @@
 const { chromium } = require('playwright');
 const { resolve } = require('node:path');
-const { readdirSync } = require('node:fs');
+const { readdirSync, readFileSync } = require('node:fs');
 const { build } = require('esbuild');
+const header = readFileSync('dist/_headers','utf8').match(/^\s*Content-Security-Policy:[ \t]*(.+)$/mi)?.[1]?.trim();
+if (!header) throw new Error('Missing release CSP');
 const bundles = new Map();
 const worker = readdirSync(resolve('dist/assets')).find(file => /^pdf\.worker.*\.mjs$/.test(file));
 
@@ -21,7 +23,7 @@ function bundle(pathname) {
 async function serveBuild(target) {
   await target.route('https://kdl.test/**', async route => {
     const pathname = new URL(route.request().url()).pathname;
-    if (pathname === '/') return route.fulfill({ path: resolve('dist/index.html') });
+    if (pathname === '/') return route.fulfill({ path: resolve('dist/index.html'), headers: {'content-security-policy':header} });
       if (/^\/src\/utils\/[\w.-]+\.js$/.test(pathname)) {
         return route.fulfill({ contentType: 'text/javascript', body: await bundle(pathname) });
       }

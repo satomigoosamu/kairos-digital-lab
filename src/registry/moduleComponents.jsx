@@ -1,3 +1,4 @@
+import { lazy } from 'react';
 import { GraduationCap, Wrench, Cpu, Timer } from 'lucide-react';
 import StudyWorkspace from '../modules/study/StudyWorkspace';
 import EngineeringWorkspace from '../modules/engineering/EngineeringWorkspace';
@@ -10,7 +11,7 @@ import HelpCenterWorkspace from '../modules/help/HelpCenterWorkspace';
 import { MODULES, NAVIGATION, getModule, modulesForDomain } from './moduleRegistry';
 
 const components = Object.freeze({
-  study: StudyWorkspace, 'engineering-legacy': EngineeringWorkspace,
+  study: StudyWorkspace, 'morse-lab': lazy(() => import('../modules/morse/MorseWorkspace')), 'engineering-legacy': EngineeringWorkspace,
   'g18-converter': EngineeringConverter, 'g19-calculator': BasicCalculator,
   'ai-question-bank': AiToolsWorkspace, 'g20-prompt': PromptBuilder,
   'g17-focus': FocusTimer, 'help-center': HelpCenterWorkspace,

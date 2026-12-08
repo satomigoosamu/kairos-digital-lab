@@ -23,6 +23,9 @@ export const MODULES = Object.freeze([
     Object.freeze({ kind: 'indexedDB', key: 'KairosStudyLabDB_v2/exam_projects', version: 1, backup: true }),
     Object.freeze({ kind: 'localStorage', key: 'kairos_session_v1:{projectId}', version: 1, backup: false }),
   ]),
+  define('morse-lab', '摩斯電碼', 'learning', 'study', 'morse', ['KDL-MORSE-001'], 'active-only', [
+    Object.freeze({ kind: 'localStorage', key: 'kdl.morse.v1', version: 1, backup: false }),
+  ]),
   define('engineering-legacy', '常用單位換算', 'engineering', 'engineering', 'legacy', [], 'active-only', []),
   define('g18-converter', '個人化換算', 'engineering', 'engineering', 'converter', ['G18'], 'active-only', [
     Object.freeze({ kind: 'localStorage', key: 'kairos.g18.converter.v1', version: 1, backup: false }),

@@ -2,6 +2,7 @@ import { CATEGORIES, MODULES } from './moduleRegistry.js';
 // Shared, public descriptions only. Search never reads project or user content.
 export const MODULE_DETAILS = Object.freeze({
   study: { description: '匯入題庫、練習與模擬測驗，保留錯題及學習紀錄。', keywords: 'PDF TXT JSON 考試 錯題本 校正 續答 exam quiz' },
+  'morse-lab': { description: '用電碼樹、電路板及聽音辨識練習摩斯電碼，也能發報及轉換文字。', keywords: '摩斯密碼 電報 點劃 音訊 Morse code SOS' },
   'engineering-legacy': { description: '即時換算長度、面積、質量、壓力與溫度。', keywords: '單位 長度 面積 質量 壓力 溫度 unit conversion' },
   'g18-converter': { description: '自選常用單位，收藏換算組合與紀錄。', keywords: '工程 壓力 風量 流量 流速 冷凍 溫度 換算 converter CFM RT' },
   'g19-calculator': { description: '處理四則、括號與百分比等基礎算式。', keywords: '加 減 乘 除 計算 百分比 calculator' },

@@ -1,5 +1,5 @@
 import PreferencesBackupControls from './components/shared/PreferencesBackupControls';
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, Suspense } from 'react';
 import {
   Plus,
   LayoutDashboard,
@@ -37,6 +37,7 @@ const APP_DOMAINS = [{ id: 'workbench', label: '我的工作台', icon: LayoutDa
 const ENGINEERING_TOOLS = toolsForDomain('engineering');
 const AI_TOOLS = toolsForDomain('ai');
 const StudyWorkspace = getModuleComponent('study');
+const MorseWorkspace = getModuleComponent('morse-lab');
 const FocusTimer = getModuleComponent('g17-focus');
 const HelpCenterWorkspace = getModuleComponent('help-center');
 
@@ -44,12 +45,16 @@ export default function App() {
   const [activeDomain, setActiveDomain] = useState('study');
   const [projects, setProjects] = useState([]);
   const [toolLaunch, setToolLaunch] = useState(null);
+  const [morseReload, setMorseReload] = useState(0);
+  const isMorseActive = activeDomain === 'study' && toolLaunch?.toolId === 'morse';
+  const isStudyWorkspace = activeDomain === 'study' && !isMorseActive;
   const [activeTabId, setActiveTabId] = useState(null);
   const [darkMode, setDarkMode] = useState(true);
   const [preferenceWarning, setPreferenceWarning] = useState('');
   const currentPreferences = useRef(null);
   const [isImportOpen, setIsImportOpen] = useState(false);
   const helpDialog = useRef(null);
+  const catalogButton = useRef(null);
 
   const [restoreVersion, setRestoreVersion] = useState(0);
   const [renamingId, setRenamingId] = useState(null);
@@ -213,6 +218,7 @@ export default function App() {
               return (
                 <button
                   key={domain.id}
+                  ref={domain.id === 'catalog' ? catalogButton : undefined}
                   type="button"
                   aria-pressed={isCurrent}
                   onClick={() => handleSelectDomain(domain.id)}
@@ -230,7 +236,7 @@ export default function App() {
           </nav>
 
           <div className="flex items-center gap-2">
-            {activeDomain === 'study' && (
+            {isStudyWorkspace && (
               <button
                 type="button"
                 onClick={handleOpenImport}
@@ -259,7 +265,7 @@ export default function App() {
           </div>
         </div>
 
-        {activeDomain === 'study' && (
+        {isStudyWorkspace && (
           <div className="border-t border-zinc-100 bg-paper/70 dark:border-zinc-800/80 dark:bg-obsidian/60">
             <div className="mx-auto flex max-w-5xl items-center justify-between gap-2 overflow-x-auto px-4 py-2 sm:px-6">
               <div className="flex items-center gap-1.5">
@@ -367,11 +373,19 @@ export default function App() {
       </header>
 
       {preferenceWarning && <p role="status" className="mx-auto w-full max-w-5xl px-4 py-3 text-sm text-slateink dark:text-zinc-300">{preferenceWarning}</p>}
-      {activeDomain === 'study' && <BackupControls onRestore={(list) => { setRestoreVersion(v => v + 1); setProjects(list); handleSelectTab(list[0]?.id || null); }} />}
+      {isStudyWorkspace && <BackupControls onRestore={(list) => { setRestoreVersion(v => v + 1); setProjects(list); handleSelectTab(list[0]?.id || null); }} />}
       <main className="flex-1">
         {activeDomain === 'catalog' && <ModuleCenter onOpenModule={handleOpenModule} />}
         {activeDomain === 'workbench' && <Workbench onBrowseModules={() => handleSelectDomain('catalog')} onOpenModule={handleOpenModule} projectCount={projects.length} maxFreeProjects={MAX_FREE_PROJECTS} />}
-        {activeDomain === 'study' && (
+        {isMorseActive && (
+          <div className="mx-auto max-w-5xl px-4 py-4 sm:px-6">
+            <Suspense fallback={<p role="status">載入摩斯電碼…</p>}>
+              <MorseWorkspace key={morseReload} theme={darkMode ? 'dark' : 'light'}
+                onExit={() => { handleSelectDomain('catalog'); catalogButton.current?.focus(); }} onReload={() => setMorseReload(v => v + 1)} />
+            </Suspense>
+          </div>
+        )}
+        {isStudyWorkspace && (
           activeProject ? (
             <StudyWorkspace key={`${activeProject.id}-${restoreVersion}`} project={activeProject} onSaveProject={handleUpdateProject} />
           ) : (
