@@ -59,8 +59,9 @@ export default function InspectionWorkspace({onBack}){
   catch(err){setWarning(err.message);setNotice('');return;}
   try{
    const url=URL.createObjectURL(new Blob([text],{type:'text/plain;charset=utf-8'}));
-   const a=document.createElement('a');a.href=url;a.download='kdl-巡檢交接.txt';
-   try{a.click();}finally{setTimeout(()=>URL.revokeObjectURL(url),1000);}
+   const a=document.createElement('a');a.href=url;a.download='kdl-inspection-handoff.txt';
+   a.hidden=true;document.body.appendChild(a);
+   try{a.click();}finally{a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);}
    setNotice('已產生交接檔。請確認瀏覽器的下載清單。');
   }catch{setWarning('無法匯出交接檔，請重試。');}
  }

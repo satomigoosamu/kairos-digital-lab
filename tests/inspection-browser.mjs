@@ -9,6 +9,13 @@ try{
   const page=await browser.newPage({viewport:{width,height:840},acceptDownloads:true}), errors=[], transmissions=[];
   page.on('pageerror',e=>errors.push(e.message));
   page.on('request',r=>{if(r.postData()||r.url().includes('inspection-canary'))transmissions.push(r.method());});
+  await page.addInitScript(()=>{
+   const native=HTMLAnchorElement.prototype.click;
+   HTMLAnchorElement.prototype.click=function(){
+    if(this.href.startsWith('blob:')&&this.hasAttribute('download'))window.requestedInspectionFilename=this.download;
+    return native.call(this);
+   };
+  });
   await page.goto(process.env.BASE_URL||'http://127.0.0.1:5173');
   const btn=name=>page.getByRole('button',{name,exact:true});
   const stored=()=>page.evaluate(k=>localStorage.getItem(k),key);
@@ -28,7 +35,9 @@ try{
   await page.getByRole('alert').getByText(/請填寫每個項目的名稱/).waitFor();
   await page.getByLabel('第 3 項名稱',{exact:true}).fill('檢查合成記錄');
   const [file]=await Promise.all([page.waitForEvent('download'),btn('下載交接文字').click()]);
-  assert.equal(file.suggestedFilename(),'kdl-巡檢交接.txt');
+  assert.equal(await page.evaluate(()=>window.requestedInspectionFilename),'kdl-inspection-handoff.txt');
+  // Headless hosts may replace the suggested name. Verify the app request and the actual downloaded UTF-8 content independently.
+  assert.match(file.suggestedFilename(),/^(?:kdl-inspection-handoff\.txt|download(?:\.txt)?)$/);
   const body=await readFile(await file.path(),'utf8');
   assert.match(body,/合成巡檢 inspection-canary/);
   assert.match(body,/已完成 1 項｜待追蹤 1 項｜未檢 1 項/);
