@@ -42,12 +42,12 @@ try {
   assert.deepEqual(await page.evaluate(async()=> (await import('/src/utils/storage.js')).getAllProjects()),saved);
   for(const width of [320,390,1280]) {
     await page.setViewportSize({width,height:844});
-    await page.getByRole('button',{name:'參數設定',exact:true}).click();
-    const popover=page.getByText('考前參數抽屜',{exact:true}).locator('../../..');
+    await page.getByRole('button',{name:'考試設定',exact:true}).click();
+    const popover=page.getByRole('region',{name:'考試設定',exact:true});
     const box=await popover.boundingBox(); assert.ok(box.x>=0 && box.x+box.width<=width,`popover ${width}: ${JSON.stringify(box)}`);
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),`overflow ${width}`);
     await page.screenshot({path:`test-artifacts/mobile-${width}.png`,fullPage:true});
-    await page.getByRole('button',{name:'參數設定',exact:true}).click();
+    await page.getByRole('button',{name:'考試設定',exact:true}).click();
   }
   await page.getByRole('button',{name:/新增考試專案/}).click();
   const input=page.locator('input[accept=".pdf,.json,.txt"]');

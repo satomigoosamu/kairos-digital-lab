@@ -21,11 +21,11 @@ export default function ExamConfigPopover({ project, onUpdateConfig, onClose }) 
     finally { setBusy(false); }
   }
   return (
-    <div className="fixed left-4 right-4 top-24 z-30 w-auto max-w-[calc(100vw-2rem)] sm:absolute sm:left-auto sm:right-0 sm:top-12 sm:w-80 rounded-xl border border-zinc-200 bg-white p-4 shadow-xl dark:border-zinc-700 dark:bg-obsidian-surface">
+    <div id="study-exam-config" role="region" aria-label="考試設定" className="fixed left-4 right-4 top-24 z-30 w-auto max-w-[calc(100vw-2rem)] sm:absolute sm:left-auto sm:right-0 sm:top-12 sm:w-80 rounded-xl border border-zinc-200 bg-white p-4 shadow-xl dark:border-zinc-700 dark:bg-obsidian-surface">
       <div className="mb-3 flex items-center justify-between border-b border-zinc-100 pb-2.5 dark:border-zinc-800">
         <div className="flex items-center gap-1.5 text-xs font-semibold text-charcoal dark:text-zinc-100">
           <SlidersHorizontal className="h-3.5 w-3.5 text-gold" />
-          <span>考前參數抽屜</span>
+          <span>考試設定</span>
         </div>
         <button
           onClick={onClose}
@@ -40,7 +40,7 @@ export default function ExamConfigPopover({ project, onUpdateConfig, onClose }) 
       <fieldset disabled={busy} className="space-y-4">
         <div>
           <div className="mb-1 flex items-center justify-between text-xs">
-            <span className="text-slateink dark:text-zinc-400">抽題數量</span>
+            <span className="text-slateink dark:text-zinc-400">每次出題數</span>
             <span className="font-mono font-semibold text-charcoal dark:text-zinc-100">
               {safeCount} / {total} 題
             </span>
@@ -85,7 +85,7 @@ export default function ExamConfigPopover({ project, onUpdateConfig, onClose }) 
 
         <div>
           <div className="mb-1 flex items-center justify-between text-xs">
-            <span className="text-slateink dark:text-zinc-400">及格分數線</span>
+            <span className="text-slateink dark:text-zinc-400">及格分數</span>
             <span className="font-mono font-semibold text-gold">{passingScore} 分</span>
           </div>
           <div className="grid grid-cols-4 gap-1.5">
@@ -139,7 +139,7 @@ export default function ExamConfigPopover({ project, onUpdateConfig, onClose }) 
           </div>
         </div>
       </fieldset>
-      <p className="mt-3 text-xs text-slateink dark:text-zinc-400">調整後須套用才會生效；關閉會放棄本次調整。</p>
+      <p className="mt-3 text-xs text-slateink dark:text-zinc-400">套用才生效，關閉不儲存。</p>
       <p role="alert" className="mt-2 text-xs text-red-500">{error}</p>
       <button type="button" disabled={busy} onClick={apply} className="mt-3 w-full rounded-lg bg-charcoal px-3 py-2 text-xs font-semibold text-white disabled:opacity-50 dark:bg-gold dark:text-charcoal">{busy ? '儲存中…' : '套用並重新抽題'}</button>
     </div>

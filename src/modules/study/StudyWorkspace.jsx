@@ -274,91 +274,95 @@ export default function StudyWorkspace({ project, onSaveProject }) {
 
   return (
     <div className="mx-auto w-full max-w-5xl px-4 py-6 sm:px-6">
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <p role="status" className="text-xs text-slateink dark:text-zinc-400">{progressMessage}</p>
-        <button type="button" onClick={()=>setShowEditor(true)} className="rounded-lg border border-zinc-300 px-3 py-2 text-xs dark:border-zinc-700">校正題庫</button>
-      </div>
-      <ExamHistory history={project.examHistory} />
       {showEditor && <QuestionEditor project={project} onSaveProject={onSaveProject} onClose={()=>setShowEditor(false)} />}
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-zinc-200 pb-4 dark:border-zinc-800">
-        <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-zinc-200 bg-zinc-100/80 p-1 dark:border-zinc-800 dark:bg-zinc-900">
+      <div className="mb-4 border-b border-zinc-200 pb-2 dark:border-zinc-800">
+        <div role="group" aria-label="作答模式" className="grid grid-cols-3 gap-1 rounded-xl border border-zinc-200 bg-zinc-100/80 p-1 dark:border-zinc-800 dark:bg-zinc-900 sm:inline-grid">
           <button
             type="button"
+            aria-pressed={mode === 'mock'}
             onClick={() => {
               restartSession('mock');
             }}
-            className={`flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-medium transition ${
+            className={`flex min-h-11 items-center justify-center gap-1 rounded-lg px-1.5 text-xs font-medium transition sm:px-4 ${
               mode === 'mock'
                 ? 'bg-white text-charcoal shadow-sm dark:bg-obsidian-surface dark:text-gold'
                 : 'text-slateink hover:text-charcoal dark:text-zinc-400 dark:hover:text-zinc-200'
             }`}
           >
             <ClipboardCheck className="h-3.5 w-3.5" />
-            模擬測驗（交卷看錯題）
+            模擬考
           </button>
 
           <button
             type="button"
+            aria-pressed={mode === 'practice'}
             onClick={() => {
               restartSession('practice');
             }}
-            className={`flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-medium transition ${
+            className={`flex min-h-11 items-center justify-center gap-1 rounded-lg px-1.5 text-xs font-medium transition sm:px-4 ${
               mode === 'practice'
                 ? 'bg-white text-charcoal shadow-sm dark:bg-obsidian-surface dark:text-gold'
                 : 'text-slateink hover:text-charcoal dark:text-zinc-400 dark:hover:text-zinc-200'
             }`}
           >
             <BookOpen className="h-3.5 w-3.5" />
-            逐題練習（即時回饋）
+            逐題練習
           </button>
 
           <button
             type="button"
+            aria-pressed={mode === 'wrong'}
             onClick={() => setMode('wrong')}
-            className={`flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-medium transition ${
+            className={`flex min-h-11 items-center justify-center gap-1 rounded-lg px-1.5 text-xs font-medium transition sm:px-4 ${
               mode === 'wrong'
                 ? 'bg-white text-charcoal shadow-sm dark:bg-obsidian-surface dark:text-gold'
                 : 'text-slateink hover:text-charcoal dark:text-zinc-400 dark:hover:text-zinc-200'
             }`}
           >
-            <RotateCcw className="h-3.5 w-3.5" />
-            錯題本
+            <RotateCcw className="hidden h-3.5 w-3.5 min-[360px]:block" aria-hidden="true" />
+            <span className="whitespace-nowrap">錯題本</span>
             <span className="ml-0.5 rounded-full bg-zinc-200 px-1.5 py-0.2 font-mono text-[11px] text-charcoal dark:bg-zinc-800 dark:text-gold">
               {wrongQuestionsList.length}
             </span>
           </button>
         </div>
 
-        <div className="relative flex items-center gap-2.5">
-          <div className="hidden items-center gap-2 rounded-lg border border-zinc-200 bg-white px-3 py-1.5 font-mono text-xs text-slateink dark:border-zinc-800 dark:bg-obsidian-surface dark:text-zinc-400 sm:flex">
-            <span>題數 {sessionQuestions.length}/{project.questions.length}</span>
-            <span>·</span>
-            <span className="text-gold">及格 {project.config.passingScore}分</span>
+        <div className="mt-2 flex flex-wrap items-center justify-between gap-x-3">
+          <p className="text-xs text-slateink dark:text-zinc-400">
+            {mode === 'mock' ? '交卷後看成績和錯題' : mode === 'practice' ? '每題作答後立即看答案' : '重練答錯的題目'}
+          </p>
+          <div className="relative flex flex-wrap items-center gap-1">
+            <span className="hidden px-2 font-mono text-xs text-slateink dark:text-zinc-400 sm:inline">
+              題數 {sessionQuestions.length}/{project.questions.length} · 及格 {project.config.passingScore} 分
+            </span>
+            <button
+              type="button"
+              aria-expanded={showConfigPopover}
+              aria-controls={showConfigPopover ? 'study-exam-config' : undefined}
+              onClick={() => setShowConfigPopover((prev) => !prev)}
+              className="inline-flex min-h-11 items-center gap-1 rounded-lg px-2 text-xs text-charcoal transition hover:bg-zinc-200 dark:text-zinc-300 dark:hover:bg-zinc-800"
+            >
+              <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
+              考試設定
+            </button>
+            <button type="button" onClick={()=>setShowEditor(true)} className="min-h-11 rounded-lg px-2 text-xs text-slateink transition hover:bg-zinc-200 dark:text-zinc-400 dark:hover:bg-zinc-800">校正題庫</button>
+
+            {showConfigPopover && (
+              <ExamConfigPopover
+                project={project}
+                onUpdateConfig={async (newConfig) => {
+                  if (newConfig.questionCount === project.config.questionCount && newConfig.passingScore === project.config.passingScore && newConfig.shuffle === project.config.shuffle) return true;
+                  if (!confirmRestart()) return false;
+                  submitting.current = true;
+                  try { await onSaveProject({ ...project, config:newConfig }); return true; }
+                  finally { submitting.current = false; }
+                }}
+                onClose={() => setShowConfigPopover(false)}
+              />
+            )}
           </div>
-
-          <button
-            type="button"
-            onClick={() => setShowConfigPopover((prev) => !prev)}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-xs font-medium text-charcoal transition hover:border-gold dark:border-zinc-700 dark:bg-obsidian-surface dark:text-zinc-200"
-          >
-            <SlidersHorizontal className="h-3.5 w-3.5 text-gold" />
-            參數設定
-          </button>
-
-          {showConfigPopover && (
-            <ExamConfigPopover
-              project={project}
-              onUpdateConfig={async (newConfig) => {
-                if (newConfig.questionCount === project.config.questionCount && newConfig.passingScore === project.config.passingScore && newConfig.shuffle === project.config.shuffle) return true;
-                if (!confirmRestart()) return false;
-                submitting.current = true;
-                try { await onSaveProject({ ...project, config:newConfig }); return true; }
-                finally { submitting.current = false; }
-              }}
-              onClose={() => setShowConfigPopover(false)}
-            />
-          )}
         </div>
+        <p role="status" className="text-xs text-slateink dark:text-zinc-400">{progressMessage}</p>
       </div>
 
       {mode === 'mock' && isSubmitted && examResult && (
@@ -520,10 +524,10 @@ export default function StudyWorkspace({ project, onSaveProject }) {
               <div className="mb-5">
                 <div className="mb-2 flex items-center justify-between font-mono text-xs text-slateink dark:text-zinc-400">
                   <span>
-                    QUESTION {String(currentIndex + 1).padStart(2, '0')} / {String(sessionQuestions.length).padStart(2, '0')}
+                    第 {currentIndex + 1}／{sessionQuestions.length} 題
                   </span>
                   <div className="flex items-center gap-3">
-                    {mode === 'mock' && <span>TIME {formatDuration(elapsedSeconds)}</span>}
+                    {mode === 'mock' && <span>用時 {formatDuration(elapsedSeconds)}</span>}
                     <span>已作答 {progressPct}%</span>
                   </div>
                 </div>
@@ -907,6 +911,9 @@ export default function StudyWorkspace({ project, onSaveProject }) {
           )}
         </div>
       )}
+      <div className="mt-6">
+        <ExamHistory history={project.examHistory} />
+      </div>
     </div>
   );
 }
