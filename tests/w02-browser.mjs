@@ -19,7 +19,7 @@ try {
     await button('調整常用工具').click();
     for (const checkbox of await page.getByRole('checkbox').all()) await checkbox.check();
     await button('完成調整').click();
-    assert.equal(await page.getByRole('button',{name:/^開啟/}).count(),14);
+    assert.equal(await page.getByRole('button',{name:/^開啟/}).count(),15);
     for (const [label,selector] of [
       ['題庫練習室','study'],['摩斯電碼','morse'],['常用單位換算','legacy'],['個人化換算','converter'],
       ['基礎計算機','calculator'],['題庫指令','question-bank'],['番茄鐘','focus'],['文字整理與比對','text'],['記事本與日曆','organizer'],['文書工具','documents'],['單利與複利計算機','business'],['QR Code 產生器','qr'],['PDF 合併與拆分','pdf-pages'],['CSV 與 Excel 互轉','sheet-tools'],

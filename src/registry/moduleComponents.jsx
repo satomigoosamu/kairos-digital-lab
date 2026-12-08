@@ -20,6 +20,7 @@ const components = Object.freeze({
   'business-interest': lazy(() => import('../modules/business/InterestWorkspace')),
   'qr-maker': lazy(() => import('../modules/qr/QrWorkspace')),
   'pdf-pages': lazy(() => import('../modules/pdfPages/PdfPagesWorkspace')),
+  'image-pdf': lazy(() => import('../modules/imagePdf/ImagePdfWorkspace')),
   'sheet-tools': lazy(() => import('../modules/sheetTools/SheetToolsWorkspace')),
 });
 const icons = { study: GraduationCap, engineering: Wrench, ai: Cpu, focus: Timer };
