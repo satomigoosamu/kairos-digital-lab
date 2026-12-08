@@ -21,7 +21,7 @@ try{
   assert.deepEqual([...(await download('下載 PNG')).subarray(0,8)],png);
   assert.match((await download('下載 SVG')).toString(),/<svg\b/);
   await input.fill('新的內容');assert.equal(await p.getByRole('img',{name:'產生的 QR Code'}).count(),0);
-  await open('合併 PDF','PDF 合併與拆分');
+  await open('合併 PDF','PDF 頁面整理');
   const a=await PDFDocument.create();a.addPage([210,100]);a.addPage([240,100]);
   const b=await PDFDocument.create();b.addPage([300,100]);
   const aPayload={name:'a.pdf',mimeType:'application/pdf',buffer:Buffer.from(await a.save())};

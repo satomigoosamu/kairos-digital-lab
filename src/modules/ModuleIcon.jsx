@@ -4,7 +4,7 @@ import { MODULE_DETAILS } from '../registry/moduleCatalog';
 
 const presentation = new Map([
   ['qr-maker', [QrCode, '文字或網址轉 QR Code。']],
-  ['pdf-pages', [CopyMinus, '合併 PDF，或抽出指定頁面。']],
+  ['pdf-pages', [CopyMinus, '合併、擷取或旋轉 PDF 頁面。']],
   ['pdf-compress', [Archive, '縮小掃描版 PDF。']],
   ['pdf-image', [ScanLine, '選單頁或多頁 PDF 另存圖片。']],
   ['image-pdf', [FileImage, '把多張圖片合成 PDF。']],

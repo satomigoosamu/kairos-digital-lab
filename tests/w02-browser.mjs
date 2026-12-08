@@ -22,7 +22,7 @@ try {
     assert.equal(await page.getByRole('button',{name:/^開啟/}).count(),20);
     for (const [label,selector] of [
       ['題庫練習室','study'],['摩斯電碼','morse'],['常用單位換算','legacy'],['個人化換算','converter'],
-      ['基礎計算機','calculator'],['題庫指令','question-bank'],['番茄鐘','focus'],['文字整理與比對','text'],['記事本與日曆','organizer'],['文書工具','documents'],['單利與複利計算機','business'],['QR Code 產生器','qr'],['PDF 合併與拆分','pdf-pages'],['CSV 與 Excel 互轉','sheet-tools'],
+      ['基礎計算機','calculator'],['題庫指令','question-bank'],['番茄鐘','focus'],['文字整理與比對','text'],['記事本與日曆','organizer'],['文書工具','documents'],['單利與複利計算機','business'],['QR Code 產生器','qr'],['PDF 頁面整理','pdf-pages'],['CSV 與 Excel 互轉','sheet-tools'],
     ]) {
       await button(`開啟${label}`).click();
       if (selector==='calculator') await page.getByLabel('算式',{exact:true}).waitFor();

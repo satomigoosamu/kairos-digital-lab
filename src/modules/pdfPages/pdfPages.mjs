@@ -9,9 +9,9 @@ export const PDF_PAGE_LIMITS = Object.freeze({
 export class PdfPagesError extends Error {}
 
 export function validatePdfBatch(files, mode) {
-  if (mode !== 'extract' && mode !== 'merge') throw new PdfPagesError('請選擇 PDF 工具。');
+  if (mode !== 'extract' && mode !== 'merge' && mode !== 'rotate') throw new PdfPagesError('請選擇 PDF 工具。');
   if (mode === 'merge' && files.length < 2) throw new PdfPagesError('請選擇至少兩份 PDF。');
-  if (mode === 'extract' && files.length !== 1) throw new PdfPagesError('請選擇一份 PDF。');
+  if (mode !== 'merge' && files.length !== 1) throw new PdfPagesError('請選擇一份 PDF。');
   if (files.length > PDF_PAGE_LIMITS.files) throw new PdfPagesError('一次最多處理 6 份 PDF。');
   let bytes = 0;
   for (const file of files) {
@@ -49,4 +49,20 @@ export function parsePdfRanges(text, count) {
     }
   }
   return indexes;
+}
+
+export function parseRotationSelection({allPages,ranges,rotation},count) {
+  validatePageCount(count);
+  if (![90,-90,180].includes(rotation)) throw new PdfPagesError('請選擇旋轉方向。');
+  const text = typeof ranges === 'string' && ranges.length <= 800
+    ? ranges.normalize('NFKC') : ranges;
+  const indexes = allPages === true ? Array.from({length:count},(_,i)=>i) : parsePdfRanges(text,count);
+  return new Set(indexes);
+}
+
+export function rotateAngle(original,rotation) {
+  if (!Number.isSafeInteger(original) || original % 90 !== 0) {
+    throw new PdfPagesError('指定頁面原有的旋轉角度無法讀取。');
+  }
+  return ((original % 360 + rotation) % 360 + 360) % 360;
 }

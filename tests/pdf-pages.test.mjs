@@ -28,7 +28,7 @@ test('validates input count, PDF extension, file and total size', () => {
   assert.throws(() => validatePdfBatch([file(9 * 2**20), file(9 * 2**20), file(9 * 2**20)], 'merge'), /24 MiB/);
 });
 
-import { decodePDFRawStream, PDFArray, PDFDict, PDFDocument, PDFName, PDFRawStream, PDFString } from 'pdf-lib';
+import { degrees, decodePDFRawStream, PDFArray, PDFDict, PDFDocument, PDFName, PDFRawStream, PDFString } from 'pdf-lib';
 import { processPdfPages } from '../src/modules/pdfPages/processPdfPages.mjs';
 
 async function makePdf(widths, { interactive = false, encrypted = false } = {}) {
@@ -102,4 +102,36 @@ test('rejects false headers, protected PDF, cumulative page limit and aborted jo
   const controller = new AbortController();
   controller.abort();
   await assert.rejects(processPdfPages([many], { mode: 'extract', ranges: '1', signal: controller.signal }), { name: 'AbortError' });
+});
+
+test('rotates selected pages relative to original, without changing page order or rasterizing text', async () => {
+  const base = await PDFDocument.load(await (await makePdf([300,301,302],{interactive:true})).arrayBuffer());
+  base.getPage(1).setRotation(degrees(270));
+  base.getPage(2).setRotation(degrees(90));
+  const source = new File([await base.save()],'scan.pdf');
+  const result = await processPdfPages([source], {mode:'rotate',ranges:'３，２',rotation:90});
+  const output = await PDFDocument.load(result.bytes);
+  assert.equal(result.rotatedCount,2);
+  assert.deepEqual(output.getPages().map(p=>p.getRotation().angle),[0,0,180]);
+  assert.deepEqual(output.getPages().map(p=>p.getWidth()),[300,301,302]);
+  for(const page of output.getPages()){
+    const stream=page.node.lookup(PDFName.of('Contents'),PDFArray).lookup(0,PDFRawStream);
+    assert.match(new TextDecoder().decode(decodePDFRawStream(stream).decode()),/ Tj/u);
+    assert.ok(!page.node.get(PDFName.of('Annots')));
+  }
+  assert.deepEqual(base.getPages().map(p=>p.getRotation().angle),[0,270,90]);
+});
+
+test('rotates all pages left, but rejects invalid rotation degrees or page ranges', async () => {
+  const source=await makePdf([300,400]);
+  const output=await processPdfPages([source],{mode:'rotate',allPages:true,rotation:-90});
+  assert.equal(output.rotatedCount,2);
+  assert.deepEqual((await PDFDocument.load(output.bytes)).getPages().map(p=>p.getRotation().angle),[270,270]);
+  for(const rotation of [0,45,360,'90',NaN]) {
+    await assert.rejects(processPdfPages([source],{mode:'rotate',allPages:true,rotation}),/旋轉方向/u);
+  }
+  for(const ranges of ['','1,1','3','2-1','9e3']) {
+    await assert.rejects(processPdfPages([source],{mode:'rotate',ranges,rotation:180}),/頁碼|重複|起始頁|數字/u);
+  }
+  await assert.rejects(processPdfPages([source,source],{mode:'rotate',allPages:true,rotation:180}),/一份/u);
 });

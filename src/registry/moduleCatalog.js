@@ -2,7 +2,7 @@ import { CATEGORIES, MODULES } from './moduleRegistry.js';
 // Shared, public descriptions only. Search never reads project or user content.
 export const MODULE_DETAILS = Object.freeze({
   'qr-maker': { description: '把文字或網址轉成 QR Code，下載 PNG 或 SVG。', keywords: 'QR 二維碼 QR碼 條碼 網址 產生 二維條碼' },
-  'pdf-pages': { description: '依檔案順序合併 PDF，或選頁另存。', keywords: 'PDF 合併 拆分 分割 頁數 抽頁 merge split' },
+  'pdf-pages': { description: '合併、擷取或旋轉 PDF 頁面。', keywords: 'PDF 合併 拆分 分割 頁數 抽頁 PDF旋轉 轉正 掃反 方向 merge split rotate' },
   'pdf-compress': { description: '縮小掃描版 PDF，不用上傳。', keywords: 'PDF 壓縮 PDF壓縮 縮小 掃描 compress' },
   'pdf-image': { description: '指定頁碼或全部轉成 PNG、JPG。', keywords: 'PDF 轉圖片 PDF轉圖 PDF 轉 JPG PDF 轉 PNG 匯出頁面' },
   'image-pdf': { description: '多張 JPG、PNG 排序後合成一份 PDF。', keywords: '照片轉 PDF 圖片轉 PDF JPG JPEG PNG 掃描' },

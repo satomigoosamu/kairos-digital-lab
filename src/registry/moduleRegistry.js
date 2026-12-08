@@ -44,7 +44,7 @@ export const MODULES = Object.freeze([
   define('business-offer', '折扣比價', 'business', 'catalog', 'business-offer', ['KDL-BIZ-003'], 'active-only', []),
   define('business-margin', '毛利、加價率與損益平衡', 'business', 'catalog', 'business-margin', ['KDL-BIZ-002'], 'active-only', []),
   define('qr-maker', 'QR Code 產生器', 'business', 'catalog', 'qr', ['KDL-QR-001'], 'active-only', []),
-  define('pdf-pages', 'PDF 合併與拆分', 'documents', 'catalog', 'pdf-pages', ['KDL-PDF-002'], 'active-only', []),
+  define('pdf-pages', 'PDF 頁面整理', 'documents', 'catalog', 'pdf-pages', ['KDL-PDF-002'], 'active-only', []),
   define('pdf-image', 'PDF 轉圖片', 'documents', 'catalog', 'pdf-image', ['KDL-PDF-IMAGE-001'], 'active-only', []),
   define('pdf-compress', 'PDF 壓縮', 'documents', 'catalog', 'pdf-compress', ['KDL-PDF-COMPRESS-001'], 'active-only', []),
   define('image-pdf', '圖片轉 PDF', 'documents', 'catalog', 'image-pdf', ['KDL-IMAGE-PDF-001'], 'active-only', []),

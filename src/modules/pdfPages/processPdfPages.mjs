@@ -1,5 +1,5 @@
-import { EncryptedPDFError, PDFDocument } from 'pdf-lib';
-import { PDF_PAGE_LIMITS, PdfPagesError, parsePdfRanges, validatePageCount, validatePdfBatch } from './pdfPages.mjs';
+import { degrees, EncryptedPDFError, PDFDocument } from 'pdf-lib';
+import { PDF_PAGE_LIMITS, PdfPagesError, parsePdfRanges, parseRotationSelection, rotateAngle, validatePageCount, validatePdfBatch } from './pdfPages.mjs';
 
 // Carry only known page rendering fields. Explicitly drop annotations (including links and
 // widgets), page additional actions, transitions, article-bead chains and private page data.
@@ -13,7 +13,7 @@ function stripNonRenderingKeys(page) {
   }
 }
 
-export async function processPdfPages(files, { mode, ranges, signal }) {
+export async function processPdfPages(files, { mode, ranges, rotation, allPages, signal }) {
   validatePdfBatch(files, mode);
   const parsed = [];
   let totalPages = 0;
@@ -42,19 +42,26 @@ export async function processPdfPages(files, { mode, ranges, signal }) {
     parsed.push(pdf);
   }
   const output = await PDFDocument.create({ updateMetadata: false });
+  let rotatedCount = 0;
   for (const pdf of parsed) {
+    const toRotate = mode === 'rotate' ? parseRotationSelection({ allPages, ranges, rotation }, pdf.getPageCount()) : null;
     const indexes = mode === 'extract' ? parsePdfRanges(ranges, pdf.getPageCount()) : pdf.getPageIndices();
     for (const index of indexes) stripNonRenderingKeys(pdf.getPage(index));
     // One copy pass per source preserves cross-page shared graphic resources.
     const pages = await output.copyPages(pdf, indexes);
     signal?.throwIfAborted();
-    for (const page of pages) {
+    for (const [i, page] of pages.entries()) {
+      signal?.throwIfAborted();
       stripNonRenderingKeys(page);
+      if (toRotate?.has(indexes[i])) {
+        page.setRotation(degrees(rotateAngle(page.getRotation().angle, rotation)));
+        rotatedCount++;
+      }
       output.addPage(page);
     }
   }
   const bytes = await output.save({ useObjectStreams: true, addDefaultPage: false, updateFieldAppearances: false });
   signal?.throwIfAborted();
   if (bytes.byteLength > PDF_PAGE_LIMITS.outputBytes) throw new PdfPagesError('輸出超過 32 MiB，請分批處理。');
-  return { bytes, pageCount: output.getPageCount() };
+  return { bytes, pageCount: output.getPageCount(), rotatedCount };
 }
