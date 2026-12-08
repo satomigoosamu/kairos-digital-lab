@@ -373,7 +373,6 @@ export default function App() {
       </header>
 
       {preferenceWarning && <p role="status" className="mx-auto w-full max-w-5xl px-4 py-3 text-sm text-slateink dark:text-zinc-300">{preferenceWarning}</p>}
-      {isStudyWorkspace && <BackupControls onRestore={(list) => { setRestoreVersion(v => v + 1); setProjects(list); handleSelectTab(list[0]?.id || null); }} />}
       <main className="flex-1">
         {activeDomain === 'catalog' && <ModuleCenter onOpenModule={handleOpenModule} />}
         {activeDomain === 'workbench' && <Workbench onBrowseModules={() => handleSelectDomain('catalog')} onOpenModule={handleOpenModule} projectCount={projects.length} maxFreeProjects={MAX_FREE_PROJECTS} />}
@@ -421,6 +420,11 @@ export default function App() {
         <div hidden={activeDomain !== 'focus'} className="mx-auto max-w-3xl px-4 py-6 sm:px-6">
           <FocusTimer />
         </div>
+        {isStudyWorkspace && (
+          <section aria-label="題庫備份" className="border-t border-zinc-200 py-2 dark:border-zinc-800">
+            <BackupControls onRestore={(list) => { setRestoreVersion(v => v + 1); setProjects(list); handleSelectTab(list[0]?.id || null); }} />
+          </section>
+        )}
       </main>
 
       <PreferencesBackupControls data={{darkMode,activeDomain}} onRestore={restorePortablePreferences} />

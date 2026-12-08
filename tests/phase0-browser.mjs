@@ -10,8 +10,18 @@ try {
   const project={id:'synthetic-project',title:'Synthetic',createdAt:1,config:{questionCount:1,passingScore:80,shuffle:false},questions:[{id:'q1',question:'Invented long question '+ 'abcdefghij'.repeat(30),options:['Alpha','Beta'],answerIndex:1}],wrongQuestionIds:['q1'],wrongCounts:{q1:2}};
   await page.evaluate(async p=>{const s=await import('/src/utils/storage.js');await s.saveProject(p);},project);
   await page.reload(); await page.getByText('Synthetic',{exact:true}).waitFor();
+  const backupTools=page.getByRole('main').getByRole('region',{name:'題庫備份',exact:true});
+  const exportBackup=backupTools.getByRole('button',{name:'匯出本機備份',exact:true});
+  const restoreInput=backupTools.getByLabel('選擇備份檔案');
+  assert.equal(await page.getByRole('button',{name:'匯出本機備份',exact:true}).count(),1);
+  assert.equal(await backupTools.evaluate(e=>e===document.querySelector('main').lastElementChild),true);
+  const answer=page.getByRole('button',{name:/^A\s*Alpha$/});
+  for (const width of [320,390,1280]) {
+    await page.setViewportSize({width,height:844});
+    assert.ok((await answer.boundingBox()).y<(await exportBackup.boundingBox()).y);
+  }
   const downloadPromise=page.waitForEvent('download');
-  await page.getByRole('button',{name:'匯出本機備份',exact:true}).click();
+  await exportBackup.click();
   const download=await downloadPromise;
   const backup=await fs.readFile(await download.path(),'utf8');
   const saved=JSON.parse(backup).projects;
@@ -19,11 +29,13 @@ try {
   page.on('dialog',d=>d.accept());
   await page.getByTitle('刪除此考試分頁').click();
   await page.getByText('尚未建立考試專案',{exact:false}).waitFor();
-  await page.getByLabel('選擇備份檔案').setInputFiles({name:'backup.json',mimeType:'application/json',buffer:Buffer.from(backup)});
+  const emptyImport=page.getByRole('button',{name:'匯入 PDF / 題庫建立專案',exact:true});
+  assert.ok((await emptyImport.boundingBox()).y<(await backupTools.getByRole('button',{name:'還原備份',exact:true}).boundingBox()).y);
+  await restoreInput.setInputFiles({name:'backup.json',mimeType:'application/json',buffer:Buffer.from(backup)});
   await page.getByText('備份已還原。',{exact:true}).waitFor();
   await page.reload(); await page.getByText('Synthetic',{exact:true}).waitFor();
   assert.deepEqual(await page.evaluate(async()=> (await import('/src/utils/storage.js')).getAllProjects()),saved);
-  await page.getByLabel('選擇備份檔案').setInputFiles({name:'bad.json',mimeType:'application/json',buffer:Buffer.from('{"version":999}')});
+  await restoreInput.setInputFiles({name:'bad.json',mimeType:'application/json',buffer:Buffer.from('{"version":999}')});
   await page.getByText(/^還原失敗/).waitFor();
   assert.deepEqual(await page.evaluate(async()=> (await import('/src/utils/storage.js')).getAllProjects()),saved);
   // Force transaction failure in the isolated test page, without an application hook.
@@ -69,5 +81,5 @@ try {
   await page.evaluate(()=>{IDBObjectStore.prototype.put=window.originalPut;delete window.originalPut;});
   assert.ok(await page.getByRole('button',{name:'建立工作區',exact:true}).isVisible());
     assert.deepEqual(errors,[]);
-  console.log('PASS backup download/restore/reload, invalid restore preservation, aborted save, stale import prevention, default 20, save failure stays open, 320/390/1280 layout');
+  console.log('PASS bottom placement, backup download/restore/reload, invalid restore preservation, aborted save, stale import prevention, default 20, save failure stays open, 320/390/1280 layout');
 } finally {await browser.close();}
