@@ -51,7 +51,7 @@ try {
  const questions=Array.from({length:25},(_,i)=>({id:`preset-${i}`,question:`Invented ${i}?`,options:['Alpha','Beta'],answerIndex:0}));
  await presetPage.locator('input[accept=".pdf,.json,.txt"]').setInputFiles({name:'synthetic-presets.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(questions))});
  await presetPage.getByRole('button',{name:'10題',exact:true}).click();
- await presetPage.getByRole('button',{name:'建立考試工作區分頁',exact:true}).click();
+ await presetPage.getByRole('button',{name:'建立工作區',exact:true}).click();
  await presetPage.getByRole('button',{name:'參數設定',exact:true}).click();
  assert.equal(await presetPage.getByLabel('抽題數量',{exact:true}).inputValue(),'10');
  await presetPage.getByRole('button',{name:'全部 (25)',exact:true}).click();

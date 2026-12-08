@@ -19,8 +19,8 @@ try {
   const input=page.locator('input[accept=".pdf,.json,.txt"]');
   // Seed a valid preview first; unsafe replacement must not leave it actionable.
   await input.setInputFiles({name:'synthetic-valid.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify([{id:'q1',question:'Synthetic?',options:['A','B'],answerIndex:0}]))});
-  const create=page.getByRole('button',{name:'建立考試工作區分頁',exact:true});
-  await page.getByText('成功切分',{exact:false}).waitFor();assert.equal(await create.isEnabled(),true);
+  const create=page.getByRole('button',{name:'建立工作區',exact:true});
+  await page.getByText('讀到',{exact:false}).waitFor();assert.equal(await create.isEnabled(),true);
   const snapshot=await page.evaluate(async()=>{
    const storage=await import('/src/utils/storage.js');
    await storage.saveProject({id:'synthetic-existing',title:'Existing synthetic project',createdAt:1,questions:[{id:'existing',question:'Preserve me?',options:['A','B'],answerIndex:0}],config:{questionCount:1,passingScore:80,shuffle:false},wrongQuestionIds:[],wrongCounts:{}});
@@ -37,7 +37,7 @@ try {
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
     if(width===390)await page.screenshot({path:'test-artifacts/p0-columns-blocked.png',fullPage:true});
    }
-  }else {await page.getByText('成功切分',{exact:false}).waitFor();assert.equal(await create.isEnabled(),true);}
+  }else {await page.getByText('讀到',{exact:false}).waitFor();assert.equal(await create.isEnabled(),true);}
   console.log(`PASS columns ${c.id}: ${mustBlock?'page warning, blocked, stale preview cleared, no project write':'exact contents preserved'}`);
   await page.close();
  }

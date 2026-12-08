@@ -20,9 +20,9 @@ try {
   await page.getByRole('button',{name:'匯入 PDF / 題庫建立專案'}).click();
   await page.locator('input[accept=".pdf,.json,.txt"]').setInputFiles({name:'synthetic.pdf',mimeType:'application/pdf',buffer:Buffer.from(syntheticPdf())});
   await page.getByText('已排除標示刪除／作廢的題號：3。請由題庫負責人確認。',{exact:true}).waitFor();
-  assert.match(await page.locator('body').innerText(),/成功切分\s*3\s*道獨立題目/);
-  await page.getByRole('button',{name:'依原題庫順序',exact:true}).click();
-  await page.getByRole('button',{name:'建立考試工作區分頁',exact:true}).click();
+  assert.match(await page.locator('body').innerText(),/讀到\s*3\s*題/);
+  await page.getByRole('button',{name:'照原順序',exact:true}).click();
+  await page.getByRole('button',{name:'建立工作區',exact:true}).click();
   await page.getByText('synthetic',{exact:true}).first().waitFor();
   await page.getByRole('button',{name:/^B\s*Box$/}).click();
   await page.getByRole('button',{name:'下一題',exact:true}).click();

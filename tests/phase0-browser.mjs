@@ -53,21 +53,21 @@ try {
   const input=page.locator('input[accept=".pdf,.json,.txt"]');
   const questions=Array.from({length:25},(_,i)=>({id:`import-${i}`,question:`Synthetic ${i}`,options:['Alpha','Beta'],answerIndex:0}));
   await input.setInputFiles({name:'new.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(questions))});
-  await page.getByText('成功切分',{exact:false}).waitFor();
+  await page.getByText('讀到',{exact:false}).waitFor();
   assert.equal(await page.locator('input[type=number][max="25"]').inputValue(),'20');
   await input.setInputFiles({name:'bad.json',mimeType:'application/json',buffer:Buffer.from('[{"question":"Bad","options":["A","B"]}]')});
   await page.getByText(/^檔案解析失敗/).waitFor();
-  assert.ok(await page.getByRole('button',{name:'建立考試工作區分頁',exact:true}).isDisabled());
+  assert.ok(await page.getByRole('button',{name:'建立工作區',exact:true}).isDisabled());
   await input.setInputFiles({name:'new.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(questions))});
-  await page.getByText('成功切分',{exact:false}).waitFor();
+  await page.getByText('讀到',{exact:false}).waitFor();
   await page.evaluate(()=>{
     window.originalPut=IDBObjectStore.prototype.put;
     IDBObjectStore.prototype.put=function(value){const req=window.originalPut.call(this,value);this.transaction.abort();return req;};
   });
-  await page.getByRole('button',{name:'建立考試工作區分頁',exact:true}).click();
+  await page.getByRole('button',{name:'建立工作區',exact:true}).click();
   await page.getByText(/^儲存失敗/).waitFor();
   await page.evaluate(()=>{IDBObjectStore.prototype.put=window.originalPut;delete window.originalPut;});
-  assert.ok(await page.getByRole('button',{name:'建立考試工作區分頁',exact:true}).isVisible());
+  assert.ok(await page.getByRole('button',{name:'建立工作區',exact:true}).isVisible());
     assert.deepEqual(errors,[]);
   console.log('PASS backup download/restore/reload, invalid restore preservation, aborted save, stale import prevention, default 20, save failure stays open, 320/390/1280 layout');
 } finally {await browser.close();}

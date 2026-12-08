@@ -222,9 +222,8 @@ export default function ImportDrawer({ isOpen, onClose, onCreateProject }) {
       <div className="relative flex h-full w-full max-w-xl flex-col border-l border-zinc-200 bg-paper shadow-2xl dark:border-zinc-800 dark:bg-obsidian">
         <div className="flex items-center justify-between border-b border-zinc-200 px-6 py-4 dark:border-zinc-800">
           <div>
-            <span className="font-mono text-xs uppercase tracking-wider text-gold">NEW EXAM WORKSPACE</span>
             <h2 id={titleId} className="text-lg font-semibold tracking-tight text-charcoal dark:text-zinc-100">
-              匯入題庫與考前參數設定
+              匯入題庫
             </h2>
           </div>
           <button
@@ -233,7 +232,7 @@ export default function ImportDrawer({ isOpen, onClose, onCreateProject }) {
             disabled={isSaving || isParsing}
             onClick={handleClose}
             className="rounded-lg p-1.5 text-zinc-500 transition hover:bg-zinc-200/70 hover:text-charcoal dark:hover:bg-zinc-800 dark:hover:text-zinc-200"
-            aria-label="關閉抽屜"
+            aria-label="關閉匯入"
           >
             <X className="h-5 w-5" />
           </button>
@@ -242,7 +241,7 @@ export default function ImportDrawer({ isOpen, onClose, onCreateProject }) {
         <div className="flex-1 space-y-5 overflow-y-auto px-6 py-5">
           <div>
             <label className="mb-2 block text-xs font-medium text-slateink dark:text-zinc-400">
-              選擇題庫來源格式（純瀏覽器本機運算，檔案不上傳伺服器）
+              檔案只在瀏覽器處理，不會上傳。
             </label>
             <div className="grid grid-cols-3 gap-2 rounded-lg border border-zinc-200 bg-zinc-100/80 p-1 dark:border-zinc-800 dark:bg-zinc-900">
               <button
@@ -256,7 +255,7 @@ export default function ImportDrawer({ isOpen, onClose, onCreateProject }) {
                 }`}
               >
                 <FileText className="h-3.5 w-3.5" />
-                PDF / 檔案上傳
+                匯入檔案
               </button>
               <button
                 type="button"
@@ -269,7 +268,7 @@ export default function ImportDrawer({ isOpen, onClose, onCreateProject }) {
                 }`}
               >
                 <AlignLeft className="h-3.5 w-3.5" />
-                貼上題庫純文字
+                貼上文字
               </button>
               <button
                 type="button"
@@ -282,7 +281,7 @@ export default function ImportDrawer({ isOpen, onClose, onCreateProject }) {
                 }`}
               >
                 <FileJson className="h-3.5 w-3.5" />
-                JSON 結構化匯入
+                貼上 JSON
               </button>
             </div>
           </div>
@@ -306,10 +305,10 @@ export default function ImportDrawer({ isOpen, onClose, onCreateProject }) {
                 <Upload className="h-5 w-5" />
               </div>
               <p className="text-sm font-medium text-charcoal dark:text-zinc-100">
-                {isParsing ? '正在透過 2D 座標錨點引擎解析多行表格...' : '拖曳 PDF / JSON / TXT 題庫至此，或點擊選擇本機檔案'}
+                {isParsing ? '正在讀取題庫…' : '選擇檔案或拖到這裡'}
               </p>
               <p className="mt-1 text-xs text-slateink dark:text-zinc-400">
-                支援多行儲存格表格、五欄修訂題庫、(1)(2)(3)(4) 選擇題及是非題（O / X）
+                支援 PDF、JSON、TXT。可讀取多行或五欄表格、數字選項（1–4）和是非題（O／X）。
               </p>
             </div>
           )}
@@ -318,7 +317,7 @@ export default function ImportDrawer({ isOpen, onClose, onCreateProject }) {
             <div className="space-y-2.5">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-medium text-slateink dark:text-zinc-400">
-                  {sourceTab === 'json' ? '貼上 JSON 陣列內容' : '貼上題庫文字（支援選擇題或是非題 O / X）'}
+                  {sourceTab === 'json' ? '貼上 JSON 陣列' : '支援選擇題和是非題（O／X）。'}
                 </span>
                 {sourceTab === 'json' && (
                   <button
@@ -348,7 +347,7 @@ export default function ImportDrawer({ isOpen, onClose, onCreateProject }) {
                 onClick={handleParseManualText}
                 className="w-full rounded-lg border border-charcoal bg-charcoal py-2 text-xs font-medium text-white transition hover:bg-zinc-800 dark:border-gold dark:bg-gold dark:text-charcoal dark:hover:bg-gold-hover"
               >
-                解析內容並預覽題數
+                預覽題目
               </button>
             </div>
           )}
@@ -371,10 +370,9 @@ export default function ImportDrawer({ isOpen, onClose, onCreateProject }) {
                 <div className="flex items-center gap-2 text-emerald-700 dark:text-emerald-400">
                   <CheckCircle2 className="h-4 w-4" />
                   <span className="text-xs font-semibold">
-                    成功切分 <span className="font-mono text-sm">{parsedQuestions.length}</span> 道獨立題目
+                    讀到 <span className="font-mono text-sm">{parsedQuestions.length}</span> 題
                   </span>
                 </div>
-                <span className="font-mono text-[11px] text-slateink dark:text-zinc-400">2D ANCHOR ENGINE</span>
               </div>
 
 
@@ -382,7 +380,7 @@ export default function ImportDrawer({ isOpen, onClose, onCreateProject }) {
               <div>
                 <div className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-charcoal dark:text-zinc-200">
                   <Eye className="h-3.5 w-3.5 text-gold" />
-                  <span>題目與選項預覽（顯示前 {Math.min(5, parsedQuestions.length)} 題）</span>
+                  <span>預覽前 {Math.min(5, parsedQuestions.length)} 題</span>
                 </div>
                 <div className="max-h-48 space-y-2 overflow-y-auto rounded-lg border border-zinc-200 bg-paper p-2.5 dark:border-zinc-800 dark:bg-obsidian">
                   {parsedQuestions.slice(0, 5).map((q, i) => (
@@ -406,13 +404,13 @@ export default function ImportDrawer({ isOpen, onClose, onCreateProject }) {
 
               <div>
                 <label className="mb-1.5 block text-xs font-medium text-charcoal dark:text-zinc-200">
-                  考試分頁名稱
+                  工作區名稱
                 </label>
                 <input
                   type="text"
                   value={projectTitle}
                   onChange={(e) => setProjectTitle(e.target.value)}
-                  placeholder="例如：美光工安認證、廠務 HVAC 題庫"
+                  placeholder="例如：工安練習"
                   className="w-full rounded-lg border border-zinc-300 bg-paper px-3 py-2 text-sm text-charcoal focus:border-gold focus:outline-none dark:border-zinc-700 dark:bg-obsidian dark:text-zinc-100"
                 />
               </div>
@@ -420,12 +418,12 @@ export default function ImportDrawer({ isOpen, onClose, onCreateProject }) {
               <div className="space-y-4 pt-1">
                 <div className="flex items-center gap-1.5 text-xs font-semibold text-charcoal dark:text-zinc-200">
                   <SlidersHorizontal className="h-3.5 w-3.5 text-gold" />
-                  <span>考前參數預設值（建立後仍可隨時調整）</span>
+                  <span>考試設定（建立後可調整）</span>
                 </div>
 
                 <div>
                   <div className="mb-1.5 flex items-center justify-between text-xs">
-                    <span className="text-slateink dark:text-zinc-400">每次抽題數量</span>
+                    <span className="text-slateink dark:text-zinc-400">每次出題數</span>
                     <span className="font-mono font-semibold text-charcoal dark:text-zinc-100">
                       {effectiveCount} / {parsedQuestions.length} 題
                     </span>
@@ -471,7 +469,7 @@ export default function ImportDrawer({ isOpen, onClose, onCreateProject }) {
 
                 <div>
                   <div className="mb-1.5 flex items-center justify-between text-xs">
-                    <span className="text-slateink dark:text-zinc-400">及格分數門檻</span>
+                    <span className="text-slateink dark:text-zinc-400">及格分數</span>
                     <span className="font-mono font-semibold text-gold">{passingScore} 分</span>
                   </div>
                   <div className="flex items-center gap-2">
@@ -499,7 +497,7 @@ export default function ImportDrawer({ isOpen, onClose, onCreateProject }) {
                     />
                   </div>
                   <p className="mt-1.5 font-mono text-[11px] text-slateink dark:text-zinc-400">
-                    單題配分 {pointsPerQuestion} 分 · 至少需答對 {requiredCorrect} 題通過
+                    每題 {pointsPerQuestion} 分 · 答對 {requiredCorrect} 題就及格
                   </p>
                 </div>
 
@@ -516,7 +514,7 @@ export default function ImportDrawer({ isOpen, onClose, onCreateProject }) {
                       }`}
                     >
                       <Shuffle className="h-3.5 w-3.5" />
-                      隨機打亂題序
+                      隨機出題
                     </button>
                     <button
                       type="button"
@@ -528,7 +526,7 @@ export default function ImportDrawer({ isOpen, onClose, onCreateProject }) {
                       }`}
                     >
                       <ListOrdered className="h-3.5 w-3.5" />
-                      依原題庫順序
+                      照原順序
                     </button>
                   </div>
                 </div>
@@ -544,7 +542,7 @@ export default function ImportDrawer({ isOpen, onClose, onCreateProject }) {
             onClick={handleConfirmCreate}
             className="w-full rounded-lg bg-charcoal py-2.5 text-sm font-semibold text-white transition hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-40 dark:bg-gold dark:text-charcoal dark:hover:bg-gold-hover"
           >
-            建立考試工作區分頁
+            {isSaving ? '正在建立…' : '建立工作區'}
           </button>
         </div>
       </div>
