@@ -6,7 +6,7 @@ try {
   const page = await browser.newPage({viewport:{width:390,height:844}});
   const errors=[]; page.on('pageerror',e=>errors.push(e.message));
   await page.goto(process.env.BASE_URL || 'http://127.0.0.1:5173');
-  await page.getByRole('button',{name:'匯入 PDF / 題庫建立專案',exact:true}).click();
+  await page.getByRole('button',{name:'匯入題庫',exact:true}).click();
   await page.getByRole('button',{name:'貼上文字',exact:true}).click();
   const field=page.locator('textarea');
   const parse=page.getByRole('button',{name:'預覽題目',exact:true});

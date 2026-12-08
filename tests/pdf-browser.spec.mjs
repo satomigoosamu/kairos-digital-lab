@@ -17,7 +17,7 @@ try {
   assert.equal(result.questions.length,3);assert.deepEqual(result.deletedNumbers,[3]);
   assert.equal(result.questions[0].question,'Shape?');assert.equal(result.questions[0].answerIndex,1);
   assert.equal(result.questions[2].options.length,6);assert.equal(result.questions[2].answerIndex,5);
-  await page.getByRole('button',{name:'匯入 PDF / 題庫建立專案'}).click();
+  await page.getByRole('button',{name:'匯入題庫'}).click();
   await page.locator('input[accept=".pdf,.json,.txt"]').setInputFiles({name:'synthetic.pdf',mimeType:'application/pdf',buffer:Buffer.from(syntheticPdf())});
   await page.getByText('已排除標示刪除／作廢的題號：3。請由題庫負責人確認。',{exact:true}).waitFor();
   assert.match(await page.locator('body').innerText(),/讀到\s*3\s*題/);

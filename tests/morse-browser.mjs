@@ -158,8 +158,8 @@ for(const [name,engine,site] of targets){
    await btn(p,'完成調整').click();await btn(p,'開啟摩斯電碼').click();
    await expect(heading).toBeFocused();
    await btn(p,'學習工具').click();await expect(heading).toHaveCount(0);
-   await expect(p.getByRole('button',{name:/新增考試專案/})).toBeVisible();
-   await expect(p.getByRole('button',{name:'匯入 PDF / 題庫建立專案'})).toBeVisible();
+   await expect(p.getByRole('button',{name:/新增考試專案/})).toHaveCount(0);
+   await expect(p.getByRole('button',{name:'匯入題庫'})).toBeVisible();
  });
 
  const signal=p=>p.locator('#audio-status');

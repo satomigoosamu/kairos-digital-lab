@@ -15,7 +15,7 @@ try {
     await page.reload();
     await button('我的工作台').click();
     await page.getByRole('heading',{name:'我的工作台',exact:true}).waitFor();
-    await page.getByText('題庫工作區 2/2；常用工具數量不限，調整捷徑不會刪除資料。',{exact:true}).waitFor();
+    await page.getByText('題庫 2/2',{exact:true}).waitFor();
     await button('調整常用工具').click();
     for (const checkbox of await page.getByRole('checkbox').all()) await checkbox.check();
     await button('完成調整').click();

@@ -236,7 +236,7 @@ export default function App() {
           </nav>
 
           <div className="flex items-center gap-2">
-            {isStudyWorkspace && (
+            {isStudyWorkspace && activeProject && (
               <button
                 type="button"
                 onClick={handleOpenImport}
@@ -265,16 +265,11 @@ export default function App() {
           </div>
         </div>
 
-        {isStudyWorkspace && (
+        {isStudyWorkspace && activeProject && (
           <div className="border-t border-zinc-100 bg-paper/70 dark:border-zinc-800/80 dark:bg-obsidian/60">
             <div className="mx-auto flex max-w-5xl items-center justify-between gap-2 overflow-x-auto px-4 py-2 sm:px-6">
               <div className="flex items-center gap-1.5">
-                {projects.length === 0 ? (
-                  <span className="font-mono text-xs text-slateink dark:text-zinc-400">
-                    尚未建立考試專案（免費版可保留最多 {MAX_FREE_PROJECTS} 個專案）
-                  </span>
-                ) : (
-                  projects.map((proj) => {
+                {projects.map((proj) => {
                     const isActive = proj.id === activeProject?.id;
                     const isRenaming = renamingId === proj.id;
 
@@ -358,8 +353,7 @@ export default function App() {
                         )}
                       </div>
                     );
-                  })
-                )}
+                  })}
               </div>
 
               {isLimitReached && (
@@ -388,24 +382,24 @@ export default function App() {
           activeProject ? (
             <StudyWorkspace key={`${activeProject.id}-${restoreVersion}`} project={activeProject} onSaveProject={handleUpdateProject} />
           ) : (
-            <div className="mx-auto max-w-2xl px-4 py-16 text-center sm:px-6">
-              <div className="rounded-2xl border border-zinc-200 bg-white p-10 shadow-sm dark:border-zinc-800 dark:bg-obsidian-surface">
+            <div className="mx-auto max-w-2xl px-4 py-7 text-center sm:px-6 sm:py-12">
+              <div className="rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm dark:border-zinc-800 dark:bg-obsidian-surface sm:p-10">
                 <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-xl border border-gold/50 bg-gold-muted text-gold">
                   <UploadCloud className="h-6 w-6" />
                 </div>
                 <h2 className="text-lg font-bold text-charcoal dark:text-zinc-100">
-                  匯入題庫，開始專注測驗
+                  還沒有題庫
                 </h2>
                 <p className="mx-auto mt-2 max-w-md text-xs leading-relaxed text-slateink dark:text-zinc-400">
-                  支援 PDF、JSON 與純文字題庫（自動辨識選擇題與是非題 O / X）。所有題庫與錯題紀錄僅儲存在您的本機瀏覽器中，免費版可同時保留 {MAX_FREE_PROJECTS} 個考試專案。
+                  支援 PDF、JSON、TXT。題庫只存在此瀏覽器，不會上傳。
                 </p>
                 <button
                   type="button"
                   onClick={handleOpenImport}
-                  className="mt-6 inline-flex items-center gap-2 rounded-lg bg-charcoal px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-zinc-800 dark:bg-gold dark:text-charcoal dark:hover:bg-gold-hover"
+                  className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-lg bg-charcoal px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-zinc-800 dark:bg-gold dark:text-charcoal dark:hover:bg-gold-hover"
                 >
                   <Plus className="h-4 w-4" />
-                  匯入 PDF / 題庫建立專案
+                  匯入題庫
                 </button>
               </div>
             </div>

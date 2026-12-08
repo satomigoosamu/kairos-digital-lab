@@ -35,11 +35,11 @@ export default function Workbench({ onOpenModule, projectCount, maxFreeProjects,
   return <section aria-labelledby="workbench-title" className="mx-auto max-w-5xl space-y-5 px-4 py-6 sm:px-6">
     <header className="flex flex-wrap items-start justify-between gap-3 border-b border-zinc-200 pb-5 dark:border-zinc-800">
       <div><h1 id="workbench-title" className="text-xl font-bold">我的工作台</h1>
-        <p className="mt-2 text-sm text-slateink dark:text-zinc-400">把常用工具釘在這裡，下次直接開。</p>
-        <p className="mt-2 text-xs text-slateink dark:text-zinc-400">題庫工作區 {projectCount}/{maxFreeProjects}；常用工具數量不限，調整捷徑不會刪除資料。</p></div>
+        <p className="mt-2 text-sm text-slateink dark:text-zinc-400">把常用工具釘在這裡。</p>
+        <p className="mt-2 text-xs text-slateink dark:text-zinc-400">題庫 {projectCount}/{maxFreeProjects}</p></div>
       <button type="button" className={button} aria-expanded={editing} aria-controls="workbench-tools" onClick={() => setEditing(value => !value)}>{editing ? '完成調整' : '調整常用工具'}</button>
     </header>
-    <button type="button" className={button} onClick={onBrowseModules}>瀏覽模組中心</button>
+    <button type="button" className={button} onClick={onBrowseModules}>找工具</button>
     <dialog ref={confirmation} aria-labelledby="workbench-confirm-title" onClose={() => setPending(null)} className="w-[calc(100%-2rem)] max-w-md rounded-xl border border-zinc-300 bg-white p-5 text-charcoal backdrop:bg-black/60 dark:border-zinc-700 dark:bg-obsidian-surface dark:text-zinc-100">
       <h2 id="workbench-confirm-title" className="font-semibold">{pending?.type === 'reset' ? '恢復初始工具？' : `套用${WORKBENCH_PRESETS.find(p => p.id === pending?.id)?.label || ''}預設？`}</h2>
       <p className="mt-3 text-sm">這會取代目前的常用工具與順序，只調整工作台捷徑，不會刪除題庫、紀錄或工具資料。</p>
@@ -64,7 +64,7 @@ export default function Workbench({ onOpenModule, projectCount, maxFreeProjects,
         <button type="button" disabled={index===pinned.length-1} className={button+' disabled:opacity-40'} aria-label={`下移${m.label}`} onClick={() => update(moveWorkbenchModule(data,m.id,1), `已下移${m.label}。`)}>下移</button>
         <button type="button" className={button} aria-label={`移除${m.label}捷徑`} onClick={() => {toggle(m.id); selectionRefs.current[m.id]?.focus();}}>移除</button>
       </div></li>)}</ol></div>}
-      <p className="mt-3 text-xs text-slateink dark:text-zinc-400">設定保存在此瀏覽器，可使用工作台配置備份；不包含於學習備份。原有分類仍可開啟全部工具。</p>
+      <p className="mt-3 text-xs text-slateink dark:text-zinc-400">捷徑沒有數量限制，調整不會刪除資料。工作台和題庫分開備份。</p>
     </fieldset>}
     {pinned.length ? <ul className="grid gap-3 sm:grid-cols-2">{pinned.map(m => <li key={m.id}>
       <button type="button" onClick={() => onOpenModule(m.id)} className="flex h-full min-h-11 w-full items-center gap-3 rounded-xl border border-zinc-200 bg-white p-4 text-left transition-colors hover:border-gold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold dark:border-zinc-700 dark:bg-obsidian-surface" aria-label={`開啟${m.label}`}>

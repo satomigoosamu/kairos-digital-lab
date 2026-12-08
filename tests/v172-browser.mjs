@@ -54,7 +54,7 @@ try {
  const presetPage=await browser.newPage({viewport:{width:390,height:844}});
  const presetErrors=[];presetPage.on('pageerror',e=>presetErrors.push(e.message));
  await presetPage.goto(process.env.BASE_URL || 'http://127.0.0.1:5173');
- await presetPage.getByRole('button',{name:'匯入 PDF / 題庫建立專案',exact:true}).click();
+ await presetPage.getByRole('button',{name:'匯入題庫',exact:true}).click();
  const questions=Array.from({length:25},(_,i)=>({id:`preset-${i}`,question:`Invented ${i}?`,options:['Alpha','Beta'],answerIndex:0}));
  await presetPage.locator('input[accept=".pdf,.json,.txt"]').setInputFiles({name:'synthetic-presets.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(questions))});
  await presetPage.getByRole('button',{name:'10題',exact:true}).click();

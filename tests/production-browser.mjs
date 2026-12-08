@@ -10,7 +10,7 @@ try {
   page.on('pageerror',e=>errors.push(e.message));
   await page.goto(process.env.BASE_URL || 'http://127.0.0.1:4173');
  await page.getByText(`v${version} Workspace`,{exact:true}).waitFor();
-  await page.getByRole('button',{name:'匯入 PDF / 題庫建立專案',exact:true}).click();
+  await page.getByRole('button',{name:'匯入題庫',exact:true}).click();
   await page.locator('input[accept=".pdf,.json,.txt"]').setInputFiles({name:'synthetic.pdf',mimeType:'application/pdf',buffer:Buffer.from(syntheticPdf())});
   await page.getByText('讀到',{exact:false}).waitFor();
   assert.match(await page.locator('body').innerText(),/讀到\s*3\s*題/);

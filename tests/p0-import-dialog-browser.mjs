@@ -2,7 +2,7 @@ import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
 const browser=await chromium.launch({headless:true,...(process.env.BROWSER_EXE?{executablePath:process.env.BROWSER_EXE}:{})});
 try{for(const width of [320,390,1440]){
- const page=await browser.newPage({viewport:{width,height:900}});const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto(process.env.BASE_URL||'http://127.0.0.1:5173');const button=name=>page.getByRole('button',{name,exact:true});const opener=button('匯入 PDF / 題庫建立專案');await opener.focus();await page.keyboard.press('Enter');
+ const page=await browser.newPage({viewport:{width,height:900}});const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto(process.env.BASE_URL||'http://127.0.0.1:5173');const button=name=>page.getByRole('button',{name,exact:true});const opener=button('匯入題庫');await opener.focus();await page.keyboard.press('Enter');
  const dialog=page.getByRole('dialog',{name:'匯入題庫',exact:true});await dialog.waitFor({timeout:3000});assert.equal(await button('關閉匯入').evaluate(e=>e===document.activeElement),true);
  for(let i=0;i<16;i++){await page.keyboard.press('Tab');assert.equal(await dialog.evaluate(e=>e.contains(document.activeElement)),true);}await button('關閉匯入').focus();await page.keyboard.press('Shift+Tab');assert.equal(await dialog.evaluate(e=>e.contains(document.activeElement)),true);
  await page.keyboard.press('Escape');await dialog.waitFor({state:'hidden'});assert.equal(await opener.evaluate(e=>e===document.activeElement),true);

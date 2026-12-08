@@ -2,6 +2,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { CATALOG_MODULES, MODULE_DETAILS, searchModules } from '../src/registry/moduleCatalog.js';
 const ids = results => results.map(m=>m.id);
+test('task shortcuts resolve to one existing tool and still respect category',()=>{
+ for (const [q,id] of [['匯入題庫','study'],['摩斯轉文字','morse-lab'],['算百分比','g19-calculator'],['算折扣','g19-calculator'],['專注計時','g17-focus']]) {
+  assert.deepEqual(ids(searchModules(q)),[id]);
+ }
+ assert.deepEqual(ids(searchModules('算折扣','learning')),[]);
+});
 test('catalog lists implemented workspace tools only and every tool has a description',()=>{
  assert.equal(CATALOG_MODULES.length,8);assert.ok(CATALOG_MODULES.every(m=>m.surface==='workspace' && m.status==='implemented' && MODULE_DETAILS[m.id]?.description));assert.ok(!ids(searchModules()).includes('help-center'));
 });

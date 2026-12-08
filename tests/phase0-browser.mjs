@@ -7,6 +7,9 @@ try {
   const page=await context.newPage();
   const errors=[]; page.on('pageerror',e=>errors.push(e.message));
   await page.goto(process.env.BASE_URL || 'http://127.0.0.1:5173');
+  assert.equal(await page.getByRole('button',{name:/^新增考試專案/}).count(),0);
+  assert.equal(await page.getByRole('main').getByRole('button',{name:'匯入題庫',exact:true}).count(),1);
+  assert.equal(await page.getByText('支援 PDF、JSON、TXT。題庫只存在此瀏覽器，不會上傳。',{exact:true}).count(),1);
   const project={id:'synthetic-project',title:'Synthetic',createdAt:1,config:{questionCount:1,passingScore:80,shuffle:false},questions:[{id:'q1',question:'Invented long question '+ 'abcdefghij'.repeat(30),options:['Alpha','Beta'],answerIndex:1}],wrongQuestionIds:['q1'],wrongCounts:{q1:2}};
   await page.evaluate(async p=>{const s=await import('/src/utils/storage.js');await s.saveProject(p);},project);
   await page.reload(); await page.getByText('Synthetic',{exact:true}).waitFor();
@@ -28,8 +31,8 @@ try {
   assert.equal(saved[0].wrongCounts.q1,2);
   page.on('dialog',d=>d.accept());
   await page.getByTitle('刪除此考試分頁').click();
-  await page.getByText('尚未建立考試專案',{exact:false}).waitFor();
-  const emptyImport=page.getByRole('button',{name:'匯入 PDF / 題庫建立專案',exact:true});
+  await page.getByText('還沒有題庫',{exact:false}).waitFor();
+  const emptyImport=page.getByRole('button',{name:'匯入題庫',exact:true});
   assert.ok((await emptyImport.boundingBox()).y<(await backupTools.getByRole('button',{name:'還原備份',exact:true}).boundingBox()).y);
   await restoreInput.setInputFiles({name:'backup.json',mimeType:'application/json',buffer:Buffer.from(backup)});
   await page.getByText('備份已還原。',{exact:true}).waitFor();

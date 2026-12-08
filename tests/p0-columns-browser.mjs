@@ -15,7 +15,7 @@ try {
   const mustBlock=['two-column-staggered','two-column-swapped-order','two-column-aligned-options'].includes(c.id);
   if(mustBlock){assert.equal(r.blocked,true,`${c.id}: unreliable columns must be blocked`);assert.match(r.warnings.join(' '),/第 1 頁.*多欄/);assert.equal(r.questions.length,0);}
   else {assert.equal(r.blocked,false,c.id);assert.deepEqual(r.questions.map(q=>[q.sourceNumber,q.question,q.options,q.answerIndex]),c.expected);}
-  await page.getByRole('button',{name:'匯入 PDF / 題庫建立專案',exact:true}).click();
+  await page.getByRole('button',{name:'匯入題庫',exact:true}).click();
   const input=page.locator('input[accept=".pdf,.json,.txt"]');
   // Seed a valid preview first; unsafe replacement must not leave it actionable.
   await input.setInputFiles({name:'synthetic-valid.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify([{id:'q1',question:'Synthetic?',options:['A','B'],answerIndex:0}]))});
