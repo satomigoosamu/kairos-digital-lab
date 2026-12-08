@@ -14,6 +14,25 @@ try {
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     };
 
+    const navigation = page.getByRole('navigation', {name:'工具分類',exact:true});
+    const navItems = navigation.getByRole('button');
+    assert.equal(await navItems.count(),6);
+    for (const label of ['我的工作台','模組中心','學習工具','工程工具','AI 工具','番茄鐘']) {
+      assert.equal(await navigation.getByRole('button',{name:label,exact:true}).isVisible(),true);
+    }
+    if(width<640){
+      const geometry=await navItems.evaluateAll(items=>items.map(el=>{const r=el.getBoundingClientRect();return {y:r.top,h:r.height,fits:el.scrollWidth<=el.clientWidth+1};}));
+      assert.equal(new Set(geometry.map(x=>x.y)).size,2);
+      assert.ok(geometry.every(x=>x.h>=44&&x.fits));
+      assert.equal(await page.getByText('WORKSPACE',{exact:true}).isVisible(),false);
+    }else{
+      assert.equal(await page.getByText('WORKSPACE',{exact:true}).isVisible(),true);
+    }
+    await navigation.getByRole('button',{name:'模組中心',exact:true}).focus();
+    await page.keyboard.press('Enter');
+    assert.equal(await navigation.getByRole('button',{name:'模組中心',exact:true}).getAttribute('aria-pressed'),'true');
+    await button('學習工具').click();
+    await checkWidth();
     await button('使用說明與 FAQ').click();
     await page.getByRole('dialog').waitFor();
     await page.keyboard.press('Escape');

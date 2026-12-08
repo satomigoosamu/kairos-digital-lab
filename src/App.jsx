@@ -191,7 +191,7 @@ export default function App() {
   return (
     <div className="flex min-h-screen flex-col bg-paper text-charcoal transition-colors dark:bg-obsidian dark:text-zinc-100">
       <header className="border-b border-zinc-200 bg-white dark:border-zinc-800 dark:bg-obsidian-surface">
-        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-6">
+        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-1.5 px-4 py-1.5 sm:gap-3 sm:px-6 sm:py-3.5">
           <div className="flex items-center gap-3">
             <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-gold/60 bg-charcoal font-mono text-sm font-bold text-gold">
               K
@@ -201,17 +201,17 @@ export default function App() {
                 <span className="text-sm font-bold tracking-tight text-charcoal dark:text-zinc-100">
                   Kairos Digital Lab
                 </span>
-                <span className="rounded border border-gold/50 bg-gold-muted px-1.5 py-0.5 font-mono text-[10px] font-semibold text-charcoal dark:text-gold">
+                <span className="hidden rounded border border-gold/50 bg-gold-muted px-1.5 py-0.5 font-mono text-[10px] font-semibold text-charcoal dark:text-gold sm:inline">
                   WORKSPACE
                 </span>
               </div>
-              <p className="font-mono text-[11px] text-slateink dark:text-zinc-400">
+              <p className="hidden font-mono text-[11px] text-slateink dark:text-zinc-400 sm:block">
                 題庫練習室 · 工程換算 · AI 工具箱
               </p>
             </div>
           </div>
 
-          <nav aria-label="工具分類" className="flex flex-wrap items-center gap-1 rounded-xl border border-zinc-200 bg-paper p-1 dark:border-zinc-800 dark:bg-obsidian">
+          <nav aria-label="工具分類" className="grid w-full grid-cols-3 items-center gap-x-1 rounded-xl border border-zinc-200 bg-paper p-0.5 dark:border-zinc-800 dark:bg-obsidian sm:flex sm:w-auto sm:flex-wrap sm:gap-1 sm:p-1">
             {APP_DOMAINS.map((domain) => {
               const Icon = domain.icon;
               const isCurrent = activeDomain === domain.id;
@@ -222,13 +222,13 @@ export default function App() {
                   type="button"
                   aria-pressed={isCurrent}
                   onClick={() => handleSelectDomain(domain.id)}
-                  className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition ${
+                  className={`flex min-h-11 items-center justify-center gap-1 whitespace-nowrap rounded-lg px-1 text-xs font-medium transition sm:min-h-0 sm:justify-start sm:gap-1.5 sm:px-3 sm:py-1.5 ${
                     isCurrent
                       ? 'bg-charcoal text-white shadow-sm dark:bg-gold dark:text-charcoal'
                       : 'text-slateink hover:text-charcoal dark:text-zinc-400 dark:hover:text-zinc-200'
                   }`}
                 >
-                  <Icon className="h-3.5 w-3.5" />
+                  <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                   {domain.label}
                 </button>
               );
