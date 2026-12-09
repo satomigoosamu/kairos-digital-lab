@@ -132,11 +132,11 @@ export default function App() {
     persistPreferences({ activeDomain: domainId });
   };
 
-  const handleOpenModule = (id) => {
+  const handleOpenModule = (id, pdfMode) => {
     const module = getModule(id);
     if (!module || module.surface !== 'workspace') return;
     handleSelectDomain(module.legacyEntry.domain);
-    setToolLaunch(module.legacyEntry);
+    setToolLaunch(id === 'pdf-pages' && pdfMode ? { ...module.legacyEntry, pdfMode } : module.legacyEntry);
   };
 
   const handleSelectTab = (id) => {
@@ -410,7 +410,7 @@ export default function App() {
           <Suspense fallback={<p role="status">載入工具…</p>}>
             {isArchive ? <ArchiveInspection onBack={() => handleOpenModule('organizer')} /> : <>
               {toolLaunch?.toolId==='organizer' && hasInspectionDraft() && <div className="mx-auto max-w-3xl px-4 pt-4 sm:px-6"><button className="text-sm underline" type="button" onClick={()=>setToolLaunch({domain:'catalog',toolId:'inspection-archive'})}>開啟舊巡檢草稿</button></div>}
-              <CatalogTool onBack={() => { handleSelectDomain('catalog'); catalogButton.current?.focus(); }} />
+              <CatalogTool initialMode={toolLaunch?.pdfMode} onBack={() => { handleSelectDomain('catalog'); catalogButton.current?.focus(); }} />
             </>}
           </Suspense>
         ) : <ModuleCenter onOpenModule={handleOpenModule} />)}

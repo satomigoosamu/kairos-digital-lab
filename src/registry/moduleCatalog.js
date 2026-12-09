@@ -1,4 +1,5 @@
 import { CATEGORIES, MODULES } from './moduleRegistry.js';
+import { pdfModeForSearch } from '../modules/pdfPages/pdfPageModes.mjs';
 // Shared, public descriptions only. Search never reads project or user content.
 export const MODULE_DETAILS = Object.freeze({
   'qr-maker': { description: '把文字或網址轉成 QR Code，下載 PNG 或 SVG。', keywords: 'QR 二維碼 QR碼 條碼 網址 產生 二維條碼' },
@@ -26,9 +27,11 @@ export const MODULE_DETAILS = Object.freeze({
 export const CATALOG_MODULES = Object.freeze(MODULES.filter(m => m.surface === 'workspace' && m.status === 'implemented'));
 const normalize = value => typeof value === 'string' ? value.normalize('NFKC').toLocaleLowerCase('en').trim() : '';
 export function searchModules(query = '', categoryId = 'all') {
+  const pdfMode = pdfModeForSearch(query);
   const terms = normalize(query).split(/\s+/u).filter(Boolean);
   return CATALOG_MODULES.filter(m => {
     if (categoryId !== 'all' && m.categoryId !== categoryId) return false;
+    if (m.id === 'pdf-pages' && pdfMode) return true;
     const details = MODULE_DETAILS[m.id];
     const category = CATEGORIES.find(c => c.id === m.categoryId);
     const text = normalize([m.label, m.id, ...m.sourceTaskIds, category?.label, category?.english, details?.description, details?.keywords].join(' '));

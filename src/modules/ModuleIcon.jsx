@@ -4,10 +4,10 @@ import { MODULE_DETAILS } from '../registry/moduleCatalog';
 
 const presentation = new Map([
   ['qr-maker', [QrCode, '文字或網址轉 QR Code。']],
-  ['pdf-pages', [CopyMinus, '合併、擷取或旋轉 PDF 頁面。']],
+  ['pdf-pages', [CopyMinus]],
   ['pdf-compress', [Archive, '縮小掃描版 PDF。']],
   ['pdf-image', [ScanLine, '選單頁或多頁 PDF 另存圖片。']],
-  ['image-compress', [ImageDown, '縮小照片尺寸與檔案。']],
+  ['image-compress', [ImageDown]],
   ['image-pdf', [FileImage, '把多張圖片合成 PDF。']],
   ['sheet-tools', [Sheet, 'CSV 與 Excel 互轉。']],
   ['organizer', [CalendarDays, '寫備忘錄、排日曆和提醒。']],

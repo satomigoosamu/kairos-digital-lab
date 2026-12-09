@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ArrowDown, ArrowLeft, ArrowUp, Download } from 'lucide-react';
+import { PDF_PAGE_MODES, initialPdfMode } from './pdfPageModes.mjs';
 import PdfPagePreview from './PdfPagePreview';
 import PdfReorderControls from './PdfReorderControls';
 import {moveOriginalPage,originalPageOrder} from './pageOrder.mjs';
@@ -9,15 +10,14 @@ const secondary = 'inline-flex min-h-11 items-center justify-center gap-1.5 roun
 const primary = 'inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg bg-charcoal px-4 text-sm font-semibold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-gold disabled:opacity-40 dark:bg-gold dark:text-charcoal';
 const panel = 'min-w-0 space-y-3 rounded-xl border border-zinc-200 bg-white p-3 dark:border-zinc-800 dark:bg-obsidian-surface sm:p-4';
 const muted = 'text-sm text-slateink dark:text-zinc-400';
-const modes = [['merge','合併 PDF'],['extract','擷取頁面'],['rotate','旋轉頁面'],['delete','刪除頁面'],['number','加頁碼'],['reorder','重排頁面']];
 const actions = {merge:'合併',extract:'擷取',rotate:'旋轉',delete:'產生新版 PDF',number:'加上頁碼',reorder:'產生重排 PDF'};
 const names = {merge:'merged.pdf',extract:'pages.pdf',rotate:'rotated.pdf',delete:'pages-removed.pdf',number:'numbered.pdf',reorder:'reordered.pdf'};
 
-export default function PdfPagesWorkspace({ onBack }) {
+export default function PdfPagesWorkspace({ onBack, initialMode }) {
   const title = useRef(null);
   const active = useRef(null);
   const fileBatch=useRef(0);
-  const [mode, setMode] = useState('merge');
+  const [mode, setMode] = useState(() => initialPdfMode(initialMode));
   const [entries, setEntries] = useState([]);
   const [ranges, setRanges] = useState('');
   const [allPages, setAllPages] = useState(false);
@@ -161,7 +161,7 @@ export default function PdfPagesWorkspace({ onBack }) {
       <p className={'mt-1 ' + muted}>檔案只在這台裝置處理，不會上傳。</p>
     </header>
     <div role="group" aria-label="PDF 頁面工具" className="flex flex-wrap gap-2">
-      {modes.map(([value, label]) => <button key={value} type="button" aria-pressed={mode === value} onClick={() => { if (mode !== value) changeMode(value); }} className={secondary + ' aria-pressed:border-gold aria-pressed:bg-gold/15 aria-pressed:font-semibold'}>{label}</button>)}
+      {PDF_PAGE_MODES.map(([value, label]) => <button key={value} type="button" aria-pressed={mode === value} onClick={() => { if (mode !== value) changeMode(value); }} className={secondary + ' aria-pressed:border-gold aria-pressed:bg-gold/15 aria-pressed:font-semibold'}>{label}</button>)}
     </div>
     <div className={panel}>
       <div className="relative inline-flex min-h-11 items-center rounded-lg border border-zinc-300 px-3 text-sm font-semibold focus-within:outline focus-within:outline-2 focus-within:outline-gold dark:border-zinc-700">
