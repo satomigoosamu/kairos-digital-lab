@@ -34,6 +34,7 @@ import QuickCalendar, { useQuickCalendar } from './modules/quickRail/QuickCalend
 import { railButton, railPanel } from './modules/quickRail/styles.js';
 import ModuleCenter from './modules/catalog/ModuleCenter';
 import { getModule } from './registry/moduleRegistry';
+import { resolveDirectEntry } from './registry/directEntry.mjs';
 import { DOMAINS, toolsForDomain, getModuleComponent } from './registry/moduleComponents';
 
 // Registry adapters preserve the existing navigation and component lifetimes.
@@ -124,9 +125,31 @@ export default function App() {
     setPreferenceWarning(loaded.warning);
     const isDark = prefs.darkMode !== undefined ? Boolean(prefs.darkMode) : true;
     setDarkMode(isDark);
-    if (APP_DOMAINS.some(({ id }) => id === prefs.activeDomain)) {
+    let followedDirectEntry = false;
+    const applyDirectEntry = () => {
+      const entry = resolveDirectEntry(window.location.hash);
+      if (!entry) {
+        if (followedDirectEntry && !window.location.hash) {
+          followedDirectEntry = false;
+          const fallback = currentPreferences.current.activeDomain;
+          setQuickPanel(null);
+          setActiveDomain(APP_DOMAINS.some(({ id }) => id === fallback) ? fallback : 'study');
+          setToolLaunch(null);
+          setCatalogReturn(null);
+        }
+        return false;
+      }
+      followedDirectEntry = true;
+      setQuickPanel(null);
+      setActiveDomain(entry.domain);
+      setToolLaunch(entry.launch ?? null);
+      setCatalogReturn(entry.resume ?? null);
+      return true;
+    };
+    if (!applyDirectEntry() && APP_DOMAINS.some(({ id }) => id === prefs.activeDomain)) {
       setActiveDomain(prefs.activeDomain);
     }
+    window.addEventListener('hashchange', applyDirectEntry);
     if (isDark) {
       document.documentElement.classList.add('dark');
     } else {
@@ -138,6 +161,7 @@ export default function App() {
       const validSaved = list.find((p) => p.id === prefs.activeTabId);
       setActiveTabId(validSaved ? validSaved.id : list[0]?.id || null);
     }).catch(() => alert("無法讀取本機資料，請確認瀏覽器儲存權限後重新整理。"));
+    return () => window.removeEventListener('hashchange', applyDirectEntry);
   }, []);
 
   function persistPreferences(patch) {
@@ -148,6 +172,7 @@ export default function App() {
   function restorePortablePreferences(portable) {
     const next = {...portable,activeTabId};
     if (!savePreferences(next)) return false;
+    clearDirectEntry();
     currentPreferences.current = next;
     setDarkMode(next.darkMode);
     document.documentElement.classList.toggle('dark',next.darkMode);
@@ -165,7 +190,11 @@ export default function App() {
     persistPreferences({darkMode:next});
   };
 
+  function clearDirectEntry() {
+    if (resolveDirectEntry(window.location.hash)) window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search);
+  }
   const handleSelectDomain = (domainId) => {
+    clearDirectEntry();
     setQuickPanel(null);
     setToolLaunch(null);
     setCatalogReturn(null);
@@ -484,10 +513,10 @@ export default function App() {
           <Suspense fallback={<p role="status">載入工具…</p>}>
             {isArchive ? <ArchiveInspection onBack={() => handleOpenModule('organizer', undefined, toolLaunch?.catalogReturn)} /> : <>
               {toolLaunch?.toolId==='organizer' && hasInspectionDraft() && <div className="mx-auto max-w-3xl px-4 pt-4 sm:px-6"><button className="text-sm underline" type="button" onClick={()=>setToolLaunch(current=>({...current,toolId:'inspection-archive'}))}>開啟舊巡檢草稿</button></div>}
-              <CatalogTool initialMode={toolLaunch?.pdfMode} initialCalendar={toolLaunch?.initialCalendar} calendarRequest={calendarRequest} onBack={handleReturnToCatalog} />
+              <CatalogTool key={toolLaunch?.pdfMode} initialMode={toolLaunch?.pdfMode} initialCalendar={toolLaunch?.initialCalendar} calendarRequest={calendarRequest} onBack={handleReturnToCatalog} />
             </>}
           </Suspense>
-        ) : <ModuleCenter onOpenModule={handleOpenModule} resume={catalogReturn} />)}
+        ) : <ModuleCenter key={catalogReturn?.sectionId ?? 'catalog'} onOpenModule={handleOpenModule} resume={catalogReturn} />)}
         {activeDomain === 'workbench' && <Workbench onBrowseModules={() => handleSelectDomain('catalog')} onOpenModule={handleOpenModule} projectCount={projects.length} maxFreeProjects={MAX_FREE_PROJECTS} />}
         {isMorseActive && (
           <div className="mx-auto max-w-5xl px-4 py-4 sm:px-6">
@@ -526,7 +555,7 @@ export default function App() {
           )
         )}
         {activeDomain === 'engineering' && (
-          <ToolSwitcher label="工程工具" tools={ENGINEERING_TOOLS} initialId={toolLaunch?.domain === 'engineering' ? toolLaunch.toolId : undefined} />
+          <ToolSwitcher key={toolLaunch?.domain === 'engineering' ? toolLaunch.toolId : undefined} label="工程工具" tools={ENGINEERING_TOOLS} initialId={toolLaunch?.domain === 'engineering' ? toolLaunch.toolId : undefined} />
         )}
         {activeDomain === 'ai' && (
           <ToolSwitcher label="AI 工具" tools={AI_TOOLS} initialId={toolLaunch?.domain === 'ai' ? toolLaunch.toolId : undefined} theme={darkMode ? 'dark' : 'light'} />

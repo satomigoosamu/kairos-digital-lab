@@ -27,6 +27,7 @@ export default function FooterBar({ onOpenHelp }) {
                 使用說明與 FAQ
               </button>
             )}
+            <a href="/start/" target="_blank" rel="noopener noreferrer" aria-label="工具索引（另開分頁）" className="inline-flex min-h-11 items-center underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-gold">工具索引</a>
             <span className="font-semibold text-charcoal dark:text-zinc-200">{KAIROS_CONFIG.brandName}</span>
             <span className="font-mono text-[11px] text-zinc-400">{KAIROS_CONFIG.version}</span>
             <span>·</span>

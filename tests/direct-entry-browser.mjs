@@ -1,0 +1,82 @@
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {resolve} from 'node:path';
+import {chromium,webkit,devices} from 'playwright';
+
+const wk=process.env.KDL_WEBKIT==='1', dir=process.env.KDL_STATIC_DIR||'dist', origin='https://kdl-direct.test';
+const csp=(await readFile(resolve(dir,'_headers'),'utf8')).match(/^\s*Content-Security-Policy:[ \t]*(.+)$/mi)[1].trim();
+const browser=await (wk?webkit:chromium).launch({headless:true,...(!wk&&process.env.BROWSER_EXE?{executablePath:process.env.BROWSER_EXE}:{})});
+const ok={};
+try{
+ for(const width of wk?[390]:[320,390,1440]){
+  const p=await browser.newPage({...(wk?devices['iPhone 13']:{}),viewport:{width,height:800},hasTouch:width<640,reducedMotion:'reduce'});
+  p.setDefaultTimeout(6500);
+  const errors=[],outside=[];
+  p.on('pageerror',e=>errors.push(e.message));
+  await p.route(/^https?:/,async route=>{
+   const req=route.request(),u=new URL(req.url());
+   if(u.origin==='https://fonts.googleapis.com'&&u.pathname==='/css2'&&req.method()==='GET')return route.fulfill({status:200,contentType:'text/css',body:''});
+   if(u.origin!==origin||req.method()!=='GET'||req.postData()){outside.push(u.origin);return route.abort();}
+   const field=({'/':'/index.html','/start/':'/start/index.html'})[u.pathname]??u.pathname;
+   if(!/^\/(?:index\.html|start\/index\.html|assets\/[\w.-]+|brand\/[\w.-]+)$/.test(field))return route.fulfill({status:404});
+   return route.fulfill({path:resolve(dir,'.'+field),headers:field.endsWith('.html')?{'content-security-policy':csp}:{}});
+  });
+  const heading=(name)=>p.getByRole('heading',{name,exact:true});
+  const link=(name)=>p.getByRole('link',{name,exact:true});
+  const btn=(name)=>p.getByRole('button',{name,exact:true});
+  await p.goto(origin+'/');
+  await heading('還沒有題庫').waitFor();
+  await p.goto(origin+'/#category/office');
+  await heading('行政作業').waitFor();
+  await p.goto(origin+'/#category/business');
+  await heading('商業工具').waitFor();
+  await p.goBack();
+  await heading('行政作業').waitFor();
+  await p.goBack();
+  await heading('還沒有題庫').waitFor();
+  await p.goto(origin+'/start/');
+  await heading('今天要處理什麼？').waitFor();
+  assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),width);
+  const organizerLink=p.locator('#categories a[href="#category/office"]');
+  await organizerLink.focus();
+  await p.keyboard.press('Enter');
+  await heading('行政作業').waitFor();
+  await p.getByRole('link',{name:/^記事本與日曆/}).click();
+  await heading('記事本與日曆').waitFor();
+  await p.goBack();
+  await heading('行政作業').waitFor();
+  await link('回工具索引').click();
+  const search=p.getByRole('searchbox',{name:'搜尋工具'});
+  await search.fill('PDF 刪頁');
+  await search.press('Enter');
+  await p.waitForURL(origin+'/#tool/pdf-pages/delete');
+  await heading('PDF 頁面整理').waitFor();
+  assert.equal(await btn('刪除頁面').getAttribute('aria-pressed'),'true');
+  assert.equal(await p.evaluate(()=>localStorage.getItem('kairos_study_prefs_v3')),null,'following links does not overwrite preferences');
+  await p.goto(origin+'/#tool/pdf-pages/reorder');
+  assert.equal(await btn('重排頁面').getAttribute('aria-pressed'),'true');
+  await p.goBack();
+  assert.equal(await btn('刪除頁面').getAttribute('aria-pressed'),'true');
+  await p.reload();
+  assert.equal(await btn('刪除頁面').getAttribute('aria-pressed'),'true');
+  await btn('返回模組中心').click();
+  await heading('行政作業').waitFor();
+  assert.equal(await p.evaluate(()=>location.hash),'');
+  assert.equal(await btn('開啟PDF 頁面整理').evaluate(node=>document.activeElement===node),true);
+  await p.goto(origin+'/start/');
+  await btn('把第 3 頁移到最前').click();
+  await p.getByText('目前順序：3、1、2',{exact:true}).waitFor();
+  await link('開啟 PDF 重排').click();
+  assert.equal(await btn('重排頁面').getAttribute('aria-pressed'),'true');
+  await p.goto(origin+'/start/');
+  await link('開啟工作台').click();
+  await heading('我的工作台').waitFor();
+  await p.goto(origin+'/#tool/help-center');
+  await heading('我的工作台').waitFor();
+  assert.deepEqual(errors,[]);
+  assert.deepEqual(outside,[]);
+  await p.close();
+  ok[width]='PASS';
+ }
+}finally{ await browser.close(); }
+console.log(wk?'WebKit':'Chromium',JSON.stringify(ok));

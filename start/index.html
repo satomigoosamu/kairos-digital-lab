@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; form-action 'none'; base-uri 'none'; object-src 'none'">
+<title>Kairos Digital Lab｜工具索引</title>
+<meta name="description" content="在 Kairos Digital Lab 按類別找工具，或試用一個 PDF 重排示範。">
+<link rel="icon" href="/brand/kdl-mark-light.svg" type="image/svg+xml">
+<link rel="stylesheet" href="./style.css">
+<script src="./app.js" type="module"></script>
+</head>
+<body>
+<a class="skip" href="#main">跳到主要內容</a>
+<header class="site-header"><div class="wrap head">
+  <a class="brand" href="#" id="brand"><img src="/brand/kdl-mark-light.svg" width="38" height="38" alt=""><span>Kairos Digital Lab<small>工具索引</small></span></a>
+  <span class="edition" aria-hidden="true">工具索引</span>
+  <a class="workbench" href="/#workbench">開啟工作台</a>
+</div></header>
+<main class="wrap" id="main">
+  <section id="home">
+    <div class="opening">
+      <div class="intro">
+        <p class="kicker"><span></span> KDL 工具索引</p>
+        <h1>今天要處理<span>什麼？</span></h1>
+        <p class="intro-copy">整理 PDF、做題庫、算成本。<br>知道工具名稱就搜尋，還沒決定就從分類找。</p>
+        <div class="search-group">
+          <label for="search">搜尋工具</label>
+          <div class="search-box">
+            <svg width="20" height="20" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>
+            <input id="search" type="search" autocomplete="off" maxlength="100" placeholder="例如：PDF 刪頁、毛利率">
+            <button id="clear" type="button" hidden>清除</button>
+          </div>
+          <div class="example-list" aria-label="搜尋範例"><button type="button" data-example="PDF 刪頁">PDF 刪頁</button><button type="button" data-example="利息">試算利息</button><button type="button" data-example="摩斯">摩斯</button></div>
+        </div>
+      </div>
+    </div>
+    <div id="browse">
+      <div class="line-title"><h2>從分類找工具</h2><p>先選大類，再開啟工具。</p></div>
+      <nav aria-label="工具分類"><ul id="categories" class="categories"></ul></nav>
+    </div>
+    <section id="search-results" class="results" aria-labelledby="search-title" hidden>
+      <div class="line-title"><h2 id="search-title">搜尋結果</h2><p id="matches" role="status"></p></div>
+      <ul id="results"></ul>
+    </section>
+      <aside id="demo" class="demo" aria-labelledby="demo-title">
+        <div class="demo-head"><span class="specimen">先玩一下</span><span class="format">PDF</span></div>
+        <h2 id="demo-title">把最後一頁移到最前</h2>
+        <p>這裡是三張範例頁，不用上傳檔案。</p>
+        <ol id="paper-stack" class="papers" aria-label="目前的範例頁序">
+          <li data-page="1"><span>01</span><i></i><i></i><i></i><b aria-hidden="true">A</b></li>
+          <li data-page="2"><span>02</span><i></i><i></i><i></i><b aria-hidden="true">B</b></li>
+          <li data-page="3"><span>03</span><i></i><i></i><i></i><b aria-hidden="true">C</b></li>
+        </ol>
+        <p class="demo-order" id="demo-order" role="status">目前順序：1、2、3</p>
+        <div class="demo-actions"><button type="button" id="reorder" class="solid">把第 3 頁移到最前</button><button type="button" id="reset" class="quiet" hidden>恢復原順序</button><a href="/#tool/pdf-pages/reorder" class="jump">開啟 PDF 重排</a></div>
+      </aside>
+  </section>
+  <section id="category" class="inner" hidden aria-labelledby="category-title">
+    <a class="back" href="#">回工具索引</a>
+    <p class="kicker"><span></span> 工具分類</p>
+    <h1 id="category-title" tabindex="-1"></h1><p id="category-description" class="intro-copy"></p>
+    <ul id="category-tools" class="category-tools" aria-label="此分類工具"></ul>
+  </section>
+  <section id="tool" class="inner" hidden aria-labelledby="tool-title">
+    <a class="back" id="tool-back" href="#">返回分類</a>
+    <p class="kicker"><span></span> 工具導覽</p>
+    <h1 id="tool-title" tabindex="-1"></h1><p id="tool-description" class="intro-copy"></p>
+    <div class="tool-note"><a class="solid" id="open-tool" href="/#catalog">開啟工具</a></div>
+  </section>
+</main>
+<footer class="footer"><div class="wrap"><p>Kairos Digital Lab</p><p>PDF 示範使用範例頁，不用上傳檔案。</p></div></footer>
+</body>
+</html>

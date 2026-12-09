@@ -27,7 +27,7 @@ export default function ModuleCenter({ onOpenModule, resume }) {
   const open = id => onOpenModule(id, id === 'pdf-pages' ? pdfMode?.id : undefined, { query, sectionId, resultId: id });
 
   useEffect(() => {
-    if (resume) (lastResult.current ?? searchInput.current)?.focus();
+    if (resume) (lastResult.current ?? (resume.sectionId && !resume.resultId ? sectionTitle.current : null) ?? searchInput.current)?.focus();
   }, [resume]);
   useLayoutEffect(() => {
     const next = pendingFocus.current;
