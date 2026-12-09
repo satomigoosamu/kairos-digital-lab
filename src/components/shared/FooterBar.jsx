@@ -2,7 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { Coffee, MessageSquarePlus, ExternalLink, ShieldCheck } from 'lucide-react';
 import { KAIROS_CONFIG } from '../../config/links';
 
-export default function FooterBar({ onOpenHelp }) {
+export default function FooterBar({ onOpenHelp, coffeeButtonRef }) {
   const [showTipPopover, setShowTipPopover] = useState(false);
   const [showLegalModal, setShowLegalModal] = useState(false);
   const popoverRef = useRef(null);
@@ -55,6 +55,7 @@ export default function FooterBar({ onOpenHelp }) {
             <div className="relative" ref={popoverRef}>
               <button
                 type="button"
+                ref={coffeeButtonRef}
                 onClick={() => setShowTipPopover((prev) => !prev)}
                 className="inline-flex items-center gap-1.5 rounded-full border border-gold/60 bg-gold-muted px-3.5 py-1.5 text-xs font-medium text-charcoal transition hover:border-gold hover:bg-gold/25 dark:text-gold"
               >

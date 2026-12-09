@@ -1,5 +1,6 @@
 import React,{useEffect,useId,useRef,useState} from 'react';
 import {ArrowLeft,ChevronDown,Download} from 'lucide-react';
+import {countDownload,updateCoffee} from '../coffee/coffee.mjs';
 import {fileSize,imageResult,MAX_BYTES} from './imageCompress.mjs';
 const button='inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-zinc-300 px-3 text-sm font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-gold disabled:opacity-50 dark:border-zinc-700';
 const selectClass='block min-h-11 w-full appearance-none rounded-lg border border-zinc-300 bg-paper py-1 pl-3 pr-8 text-base text-charcoal focus-visible:outline focus-visible:outline-2 focus-visible:outline-gold [color-scheme:light] dark:border-zinc-700 dark:bg-obsidian dark:text-zinc-100 dark:[color-scheme:dark]';
@@ -14,16 +15,27 @@ function ImageSelect({label,children,...props}){
 const primary=button+' border-transparent bg-charcoal text-white dark:bg-gold dark:text-charcoal';
 const pane='space-y-3 rounded-xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-obsidian-surface';
 const muted='text-sm text-slateink dark:text-zinc-400';
-export default function ImageCompressWorkspace({onBack}){
+export default function ImageCompressWorkspace({onBack,coffeeBlocked=true,onFindCoffee}){
  const id=useId(),title=useRef(null),active=useRef(null),preview=useRef(null);
  const [file,setFile]=useState(null),[preset,setPreset]=useState('2048'),[quality,setQuality]=useState('standard'),[format,setFormat]=useState('jpg');
  const formatLabel=format.toUpperCase();
+ const counted=useRef(null),downloadLink=useRef(null),coffeeGuard=useRef(coffeeBlocked);
+ const [offerUrl,setOfferUrl]=useState(null);
+ useEffect(()=>{coffeeGuard.current=coffeeBlocked; if(coffeeBlocked)setOfferUrl(null);},[coffeeBlocked]);
+ async function countExport(url){
+  if(!onFindCoffee||counted.current===url)return;
+  counted.current=url;
+  const offer=await updateCoffee(s=>preview.current===url?countDownload(s,Date.now(),coffeeGuard.current):{state:s,offer:false});
+  if(offer&&preview.current===url&&!coffeeGuard.current)setOfferUrl(url);
+ }
  const [result,setResult]=useState(null),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('');
  useEffect(()=>{
   title.current?.focus();
-  return ()=>{active.current?.abort();if(preview.current)URL.revokeObjectURL(preview.current);};
+  return ()=>{active.current?.abort();if(preview.current)URL.revokeObjectURL(preview.current);preview.current=null;};
  },[]);
+ function dismissCoffee(){setOfferUrl(null);downloadLink.current?.focus();}
  function clear(){
+  setOfferUrl(null);
   active.current?.abort();active.current=null;
   if(preview.current){URL.revokeObjectURL(preview.current);preview.current=null;}
   setResult(null);setError('');setNotice('');setBusy(false);
@@ -83,7 +95,15 @@ export default function ImageCompressWorkspace({onBack}){
     <div><dt className="font-semibold">新 {formatLabel}</dt><dd>{dims(result.size)}・{fileSize(result.blob.size)}</dd></div>
    </dl>
    <img src={result.url} alt="輸出圖片預覽" className="mx-auto max-h-96 max-w-full rounded-md object-contain"/>
-   {result.usable&&<a href={result.url} download={`kdl-image.${format}`} className={button}><Download size={16} aria-hidden="true"/>下載 {formatLabel}</a>}
+   {result.usable&&<a ref={downloadLink} href={result.url} onClick={()=>void countExport(result.url)} download={`kdl-image.${format}`} className={button}><Download size={16} aria-hidden="true"/>下載 {formatLabel}</a>}
+   {offerUrl===result.url&&!coffeeBlocked&&<aside aria-label="支持 KDL" className="space-y-1 rounded-lg border border-zinc-200 p-3 dark:border-zinc-700">
+    <p className={muted}>如果 KDL 幫你省了時間，歡迎請作者喝杯咖啡。</p>
+    <div className="flex flex-wrap gap-x-1">
+     <button type="button" className="min-h-11 rounded-md px-2 text-sm font-semibold underline underline-offset-4 focus-visible:outline focus-visible:outline-gold" onClick={()=>{setOfferUrl(null);onFindCoffee();}}>前往頁尾贊助</button>
+     <button type="button" className="min-h-11 rounded-md px-2 text-sm focus-visible:outline focus-visible:outline-gold" onClick={dismissCoffee}>稍後</button>
+     <button type="button" className="min-h-11 rounded-md px-2 text-sm focus-visible:outline focus-visible:outline-gold" onClick={()=>{dismissCoffee();void updateCoffee(s=>({state:{...s,optOut:true},offer:false}));}}>不再顯示</button>
+    </div>
+   </aside>}
   </section>}
  </section>;
 }

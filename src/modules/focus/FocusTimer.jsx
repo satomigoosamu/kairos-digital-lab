@@ -61,6 +61,7 @@ export default function FocusTimer({
   compact = false,
   quickReadout,
   onOpenFull,
+  onActivityChange,
 }) {
   const instanceId = useId();
 
@@ -354,6 +355,9 @@ export default function FocusTimer({
   const radius = (ringSize - strokeWidth * 2) / 2;
   const circumference = 2 * Math.PI * radius;
   const strokeDashoffset = circumference * (1 - progressRatio);
+
+  const activity = isRunning || isPaused;
+  useEffect(() => { onActivityChange?.(activity); }, [activity, onActivityChange]);
 
   const isFocusMode = timerState.mode === TIMER_MODES.FOCUS;
   const confirmHeadingId = `${instanceId}-confirm-heading`;

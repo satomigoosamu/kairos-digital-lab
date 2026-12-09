@@ -68,6 +68,8 @@ export default function App() {
   const [dockWarning,setDockWarning] = useState('');
   const showDock=dockEnabled&&activeDomain!=='focus';
   const [quickPanel,setQuickPanel] = useState(null);
+  const [timerActive,setTimerActive] = useState(false);
+  const footerCoffee = useRef(null);
   const [quickTimerReadout,setQuickTimerReadout] = useState(null);
   const [calendarRequest,setCalendarRequest] = useState(0);
   const quickCalendarButton=useRef(null), quickTimerButton=useRef(null), quickCalendarPanel=useRef(null), quickTimerPanel=useRef(null);
@@ -513,7 +515,9 @@ export default function App() {
           <Suspense fallback={<p role="status">載入工具…</p>}>
             {isArchive ? <ArchiveInspection onBack={() => handleOpenModule('organizer', undefined, toolLaunch?.catalogReturn)} /> : <>
               {toolLaunch?.toolId==='organizer' && hasInspectionDraft() && <div className="mx-auto max-w-3xl px-4 pt-4 sm:px-6"><button className="text-sm underline" type="button" onClick={()=>setToolLaunch(current=>({...current,toolId:'inspection-archive'}))}>開啟舊巡檢草稿</button></div>}
-              <CatalogTool key={toolLaunch?.pdfMode} initialMode={toolLaunch?.pdfMode} initialCalendar={toolLaunch?.initialCalendar} calendarRequest={calendarRequest} onBack={handleReturnToCatalog} />
+              <CatalogTool key={toolLaunch?.pdfMode} initialMode={toolLaunch?.pdfMode} initialCalendar={toolLaunch?.initialCalendar} calendarRequest={calendarRequest} onBack={handleReturnToCatalog}
+                coffeeBlocked={timerActive||!!quickPanel||isImportOpen}
+                onFindCoffee={()=>{footerCoffee.current?.focus();footerCoffee.current?.scrollIntoView({block:'nearest'});}} />
             </>}
           </Suspense>
         ) : <ModuleCenter key={catalogReturn?.sectionId ?? 'catalog'} onOpenModule={handleOpenModule} resume={catalogReturn} />)}
@@ -571,7 +575,7 @@ export default function App() {
             <p className="mt-1 text-xs text-slateink dark:text-zinc-400">開啟後：桌機左側、手機底部。切換頁面不會重啟計時。</p>
             {dockWarning && <p role="status" className="text-xs">{dockWarning}</p>}
           </div>}
-          <FocusTimer compact={showDock} quickReadout={quickTimerReadout} onOpenFull={()=>handleSelectDomain('focus')} />
+          <FocusTimer compact={showDock} quickReadout={quickTimerReadout} onActivityChange={setTimerActive} onOpenFull={()=>handleSelectDomain('focus')} />
         </div>
         {isStudyWorkspace && (
           <section aria-label="題庫備份" className="border-t border-zinc-200 py-2 dark:border-zinc-800">
@@ -581,7 +585,7 @@ export default function App() {
       </main>
 
       <PreferencesBackupControls data={{darkMode,activeDomain}} onRestore={restorePortablePreferences} />
-      <FooterBar onOpenHelp={() => helpDialog.current.showModal()} />
+      <FooterBar coffeeButtonRef={footerCoffee} onOpenHelp={() => helpDialog.current.showModal()} />
 
       <dialog ref={helpDialog} aria-label="使用說明與 FAQ" className="max-h-[85vh] w-[calc(100%-2rem)] max-w-4xl overflow-auto rounded-2xl bg-paper p-0 text-charcoal backdrop:bg-black/60 dark:bg-obsidian dark:text-zinc-100">
         <HelpCenterWorkspace
