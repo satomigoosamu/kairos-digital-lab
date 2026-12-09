@@ -25,6 +25,7 @@ const components = Object.freeze({
   'pdf-pages': lazy(() => import('../modules/pdfPages/PdfPagesWorkspace')),
   'pdf-image': lazy(() => import('../modules/pdfImage/PdfImageWorkspace')),
   'pdf-compress': lazy(() => import('../modules/pdfCompress/PdfCompressWorkspace')),
+  'image-compress': lazy(() => import('../modules/imageCompress/ImageCompressWorkspace')),
   'image-pdf': lazy(() => import('../modules/imagePdf/ImagePdfWorkspace')),
   'sheet-tools': lazy(() => import('../modules/sheetTools/SheetToolsWorkspace')),
 });

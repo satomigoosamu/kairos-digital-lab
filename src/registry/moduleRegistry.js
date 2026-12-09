@@ -47,6 +47,7 @@ export const MODULES = Object.freeze([
   define('pdf-pages', 'PDF 頁面整理', 'documents', 'catalog', 'pdf-pages', ['KDL-PDF-002'], 'active-only', []),
   define('pdf-image', 'PDF 轉圖片', 'documents', 'catalog', 'pdf-image', ['KDL-PDF-IMAGE-001'], 'active-only', []),
   define('pdf-compress', 'PDF 壓縮', 'documents', 'catalog', 'pdf-compress', ['KDL-PDF-COMPRESS-001'], 'active-only', []),
+  define('image-compress', '圖片壓縮與縮尺寸', 'documents', 'catalog', 'image-compress', ['KDL-IMAGE-COMPRESS-001'], 'active-only', []),
   define('image-pdf', '圖片轉 PDF', 'documents', 'catalog', 'image-pdf', ['KDL-IMAGE-PDF-001'], 'active-only', []),
   define('sheet-tools', 'CSV 與 Excel 互轉', 'documents', 'catalog', 'sheet-tools', ['KDL-SHEET-001'], 'active-only', []),
   define('help-center', '使用說明與 FAQ', null, 'support', null, ['G11', 'G12'], 'global-dialog', []),

@@ -5,6 +5,7 @@ export const MODULE_DETAILS = Object.freeze({
   'pdf-pages': { description: '合併、擷取或旋轉 PDF 頁面。', keywords: 'PDF 合併 拆分 分割 頁數 抽頁 PDF旋轉 轉正 掃反 方向 merge split rotate' },
   'pdf-compress': { description: '縮小掃描版 PDF，不用上傳。', keywords: 'PDF 壓縮 PDF壓縮 縮小 掃描 compress' },
   'pdf-image': { description: '指定頁碼或全部轉成 PNG、JPG。', keywords: 'PDF 轉圖片 PDF轉圖 PDF 轉 JPG PDF 轉 PNG 匯出頁面' },
+  'image-compress': { description: '調整 JPG、PNG 尺寸，比較檔案大小。', keywords: '圖片壓縮 照片縮小 縮圖 縮尺寸 JPG JPEG PNG resize' },
   'image-pdf': { description: '多張 JPG、PNG 排序後合成一份 PDF。', keywords: '照片轉 PDF 圖片轉 PDF JPG JPEG PNG 掃描' },
   'sheet-tools': { description: 'CSV 與 Excel 互轉，可選要匯出的工作表。', keywords: 'CSV XLSX Excel 表格 工作表 試算表 轉檔' },
   organizer: { description: '寫備忘錄、排日曆及設定提醒。', keywords: '記事本 備忘錄 日曆 記事 交接 待辦 提醒 calendar notes' },
