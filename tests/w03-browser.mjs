@@ -12,22 +12,13 @@ try {
   await page.getByRole('heading',{name:'模組中心',exact:true}).waitFor();
   const categories=page.getByRole('navigation',{name:'模組分類',exact:true});
   const search=page.getByRole('searchbox',{name:'搜尋工具',exact:true});
-  const openCategories=async()=>{
-   if(width>=640)return;
-   const toggle=page.getByRole('button',{name:/^按分類找$|^分類：/});
-   if(await toggle.getAttribute('aria-expanded')==='false'){
-    assert.equal(await categories.isVisible(),false);
-    await toggle.click();
-    assert.equal(await toggle.getAttribute('aria-expanded'),'true');
-   }
-  };
-  await openCategories();
   const taskFilters=page.getByRole('group',{name:'按用途搜尋',exact:true});
   const openButtons=page.getByRole('button',{name:/^開啟/});
-  await categories.getByRole('button',{name:/^學習與考試/}).click();
+  await categories.waitFor();
+  assert.equal(await categories.getByRole('button').count(),6);
+  assert.equal(await openButtons.count(),0);
   await taskFilters.getByRole('button',{name:'算百分比',exact:true}).click();
   assert.equal(await search.inputValue(),'算百分比');
-  assert.equal(await categories.getByRole('button',{name:/^全部工具/}).getAttribute('aria-pressed'),'true');
   assert.equal(await openButtons.count(),1);
   await search.dispatchEvent('keydown',{key:'Enter',code:'Enter',isComposing:true});
   assert.equal(await openButtons.count(),1);
@@ -41,30 +32,30 @@ try {
   }
   await button('清除搜尋').click();
   assert.equal(await search.evaluate(el=>el===document.activeElement),true);
-  assert.equal(await page.getByRole('button',{name:/^開啟/}).count(),21);
+  assert.equal(await openButtons.count(),0);
   await search.fill(' ＰＲＯＭＰＴ ');
-  assert.equal(await page.getByRole('button',{name:/^開啟/}).count(),1);
+  assert.equal(await openButtons.count(),1);
   await button('開啟題庫指令').click();await page.getByRole('heading',{name:/題庫指令產生器/}).waitFor();
   await button('模組中心').click();
-  await openCategories();
-  await categories.getByRole('button',{name:/^工程技術/}).click();
-  assert.equal(await page.getByRole('button',{name:/^開啟/}).count(),3);
+  await categories.getByRole('button',{name:'工程技術',exact:true}).click();
+  assert.equal(await openButtons.count(),3);
   await search.fill('PDF');
   await page.getByRole('heading',{name:'找不到符合條件的工具',exact:true}).waitFor();
   await button('清除搜尋').click();
+  assert.equal(await openButtons.count(),3);
   await button('開啟基礎計算機').click();await page.getByLabel('算式',{exact:true}).waitFor();
   await button('模組中心').click();
-  await openCategories();
-  for (const category of ['通用效率']) {
-   await search.fill('no-result');
-   await categories.getByRole('button',{name:new RegExp('^'+category)}).click();
-   await page.getByRole('heading',{name:'找不到符合條件的工具',exact:true}).waitFor();
-   assert.equal(await page.getByRole('button',{name:/^開啟/}).count(),0);
-  }
-  await button('查看全部工具').click();
-  assert.equal(await page.getByRole('button',{name:/^開啟/}).count(),21);
+  await search.fill(' 通用效率 ');
+  assert.equal(await categories.getByRole('button').count(),1);
+  await search.press('Enter');
+  await page.getByRole('heading',{name:'通用效率',exact:true}).waitFor();
+  await search.fill('no-result');
+  await page.getByRole('heading',{name:'找不到符合條件的工具',exact:true}).waitFor();
+  assert.equal(await openButtons.count(),0);
+  await button('返回所有分類').click();
+  assert.equal(await categories.getByRole('button').count(),6);
   await search.fill('<script>');await page.getByRole('heading',{name:'找不到符合條件的工具',exact:true}).waitFor();
-  await button('查看全部工具').click();
+  await button('清除搜尋').click();
   await search.fill('timer');await button('開啟番茄鐘').click();
   await page.getByRole('button',{name:/^開始/}).first().click();
   await button('模組中心').click();
@@ -82,7 +73,7 @@ try {
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   if(width===1440) await page.screenshot({path:'test-artifacts/w03-catalog-light.png',fullPage:true});
   assert.deepEqual(errors,[]);
-  console.log(`PASS W03 ${width}px: catalog, six categories, keyword/full-width search, clear/empty, direct tools, focus timer, reload, keyboard, themes, no preference writes`);
+  console.log(`PASS W03 ${width}px: category-first, catalog keyboard and keyword/full-width search, clear/empty, direct tools, focus timer, reload, keyboard, themes, no preference writes`);
   await page.close();
  }
 } finally {await browser.close();}

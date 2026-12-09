@@ -24,9 +24,8 @@ try{
   const row=button('開啟PDF 頁面整理');
   const categories=p.getByRole('navigation',{name:'模組分類'});
   const back=button('返回模組中心');
-  const selected=categories.getByRole('button',{name:/^文件與文書/});
+  const selected=categories.getByRole('button',{name:'行政作業',exact:true});
   await button('模組中心').click();
-  if(width<640)await button('按分類找').click();
   await selected.click();
   // Search stays in the chosen category; opening and going back restores that exact browse context.
   await search.fill('PDF 重排');
@@ -37,8 +36,8 @@ try{
   await back.click();
   await search.waitFor();
   assert.equal(await search.inputValue(),'PDF 重排','tool Back restores the search');
-  assert.equal(await selected.getAttribute('aria-pressed'),'true','tool Back restores category');
-  assert.equal(await categories.isVisible(),true,'tool Back restores disclosure');
+  assert.equal(await p.getByRole('heading',{name:'行政作業',exact:true}).isVisible(),true,'tool Back restores the category page');
+  assert.equal(await categories.count(),0,'no browse-root category list on the category page');
   assert.equal(await row.evaluate(el=>el===document.activeElement),true,'focus returns to the result');
   if(process.env.KDL_RETURN_SHOT&&width===390)await p.screenshot({path:process.env.KDL_RETURN_SHOT,scale:'css',fullPage:true});
   await search.fill('圖片轉檔');await search.press('Enter');
@@ -59,7 +58,7 @@ try{
   assert.ok(await p.evaluate(()=>![...Object.values(localStorage),...Object.values(sessionStorage)].some(value=>value.includes('PDF 刪頁')||value.includes('PDF 重排')||value.includes('圖片轉檔'))));
   assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   assert.deepEqual(outside,[]);assert.deepEqual(errors,[]);
-  console.log(`PASS catalog return ${wk?'WebKit':'Chromium'} ${width}: touch/click, Enter, query/filter/disclosure/focus, fresh navigation, reload, no content persistence`);
+  console.log(`PASS catalog return ${wk?'WebKit':'Chromium'} ${width}: touch/click, Enter, query/category/focus, fresh navigation, reload, no content persistence`);
   await p.close();
  }
 } finally{await b.close();}
