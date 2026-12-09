@@ -12,3 +12,11 @@ test('original size cap and invalid values',()=>{
  assert.throws(()=>imageOutputSize(10,11,'__proto__'),/無法取得/);
  assert.equal(fileSize(1048576),'1.00 MiB');
 });
+test('conversion remains downloadable even when output is larger; unchanged-size same-format compression does not',async()=>{
+ const {imageResult}=await import('../src/modules/imageCompress/imageCompress.mjs');
+ assert.deepEqual(imageResult('image/jpeg','image/png',80,120,false),{smaller:false,converted:true,usable:true});
+ assert.deepEqual(imageResult('image/png','image/jpeg',80,80,false),{smaller:false,converted:true,usable:true});
+ assert.deepEqual(imageResult('image/png','image/png',80,80,false),{smaller:false,converted:false,usable:false});
+ assert.deepEqual(imageResult('image/jpeg','image/jpeg',80,80,true),{smaller:false,converted:false,usable:true});
+ assert.deepEqual(imageResult('image/jpeg','image/jpeg',80,60,false),{smaller:true,converted:false,usable:true});
+});

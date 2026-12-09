@@ -1,4 +1,10 @@
 export const MAX_BYTES=10*1024*1024;
+export const MAX_OUTPUT_BYTES=24*1024*1024;
+export const IMAGE_FORMATS=Object.freeze({jpg:'image/jpeg',png:'image/png'});
+export function imageResult(sourceType,outputType,inputBytes,outputBytes,resized){
+ const smaller=outputBytes<inputBytes,converted=sourceType!==outputType;
+ return {smaller,converted,usable:smaller||converted||resized};
+}
 export const SIZE_PRESETS=Object.freeze({'2048':2048,'1280':1280, keep:0});
 export const QUALITY_PRESETS=Object.freeze({standard:.86,small:.65});
 const MAX_OUTPUT_PIXELS=12_000_000;

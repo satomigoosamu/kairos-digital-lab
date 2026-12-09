@@ -23,8 +23,13 @@ try {
   await p.goto(origin);
   const button=n=>p.getByRole('button',{name:n,exact:true});
   await button('模組中心').click();
-  await p.getByRole('searchbox',{name:'搜尋工具',exact:true}).fill('圖片壓縮');
+  await p.getByRole('searchbox',{name:'搜尋工具',exact:true}).fill('圖片轉檔');
   await button('開啟圖片壓縮與縮尺寸').click();
+  const dark=width===390;
+  if(await p.locator('html').evaluate(el=>el.classList.contains('dark'))!==dark){
+   await button(dark?'切換至深色專注考場模式':'切換至暖紙白日間模式').click();
+  }
+  assert.equal(await p.locator('html').evaluate(el=>el.classList.contains('dark')),dark);
   const input=p.getByLabel('選擇圖片',{exact:true}), size=p.getByLabel('最長邊',{exact:true});
   const dl=p.getByRole('link',{name:'下載 JPG',exact:true});
   const status=p.getByRole('status');
@@ -54,7 +59,7 @@ try {
    return [el.naturalWidth,el.naturalHeight,...Array.from(rgba)];
   }),[1280,640,255,255,255,255]);
   const [download]=await Promise.all([p.waitForEvent('download'),dl.click()]);
-  assert.equal(download.suggestedFilename(),'kdl-compressed.jpg');
+  assert.equal(download.suggestedFilename(),'kdl-image.jpg');
   const bytes=await readFile(await download.path());
   assert.ok(bytes.length<png.buffer.length&&bytes[0]===255&&bytes[1]===216);
   if(process.env.KDL_SCREENSHOT)await p.screenshot({path:process.env.KDL_SCREENSHOT,fullPage:true});
@@ -64,8 +69,44 @@ try {
   await button('產生 JPG').click();await img.waitFor();
   assert.deepEqual(await img.evaluate(async el=>{await el.decode();return [el.naturalWidth,el.naturalHeight];}),[20,40]);
   await input.setInputFiles({name:'tiny.png',mimeType:'image/png',buffer:Buffer.from(samples[2],'base64')});
-  await button('產生 JPG').click();await status.filter({hasText:'建議保留原檔'}).waitFor();
+  await button('產生 JPG').click();await dl.waitFor();
+  const format=p.getByLabel('輸出格式',{exact:true});
+  const controlStyle=await format.evaluate(el=>{
+   const s=getComputedStyle(el);return [s.appearance,s.color,s.backgroundColor,s.colorScheme];
+  });
+  assert.deepEqual(controlStyle,width===390?['none','rgb(244, 244, 245)','rgb(18, 18, 20)','dark']:['none','rgb(24, 24, 27)','rgb(250, 249, 246)','light']);
+  await format.selectOption('png');
   assert.equal(await dl.count(),0);
+  assert.equal(await p.getByLabel('畫質',{exact:true}).count(),0);
+  // JPG to PNG remains downloadable even if converting (not compressing) is the only benefit.
+  await input.setInputFiles({name:'oriented.jpg',mimeType:'image/jpeg',buffer:Buffer.concat([raw.subarray(0,2),exif,raw.subarray(2)])});
+  await button('產生 PNG').click();
+  const pngLink=p.getByRole('link',{name:'下載 PNG',exact:true});
+  await pngLink.waitFor();
+  assert.deepEqual(await img.evaluate(async el=>{await el.decode();return [el.naturalWidth,el.naturalHeight];}),[20,40]);
+  await input.setInputFiles(png);
+  assert.equal(await pngLink.count(),0);
+  await size.selectOption('1280');
+  await button('產生 PNG').click();
+  const [pngDownload]=await Promise.all([p.waitForEvent('download'),pngLink.click()]);
+  assert.equal(pngDownload.suggestedFilename(),'kdl-image.png');
+  const pngBytes=await readFile(await pngDownload.path());
+  assert.deepEqual([...pngBytes.subarray(0,8)],[137,80,78,71,13,10,26,10]);
+  assert.equal(pngBytes.readUInt32BE(16),1280);
+  assert.equal(pngBytes.readUInt32BE(20),640);
+  assert.deepEqual(await img.evaluate(async el=>{
+   await el.decode();
+   const c=document.createElement('canvas');c.width=el.naturalWidth;c.height=el.naturalHeight;
+   const ctx=c.getContext('2d');ctx.drawImage(el,0,0);
+   return [ctx.getImageData(10,10,1,1).data[3],ctx.getImageData(800,10,1,1).data[3]];
+  }),[0,255]);
+  if(process.env.KDL_EXPORT_DIR&&width===390){
+   await pngDownload.saveAs(resolve(process.env.KDL_EXPORT_DIR,'synthetic-alpha.png'));
+   await download.saveAs(resolve(process.env.KDL_EXPORT_DIR,'synthetic-white.jpg'));
+  }
+  if(process.env.KDL_PNG_SCREENSHOT)await p.screenshot({path:process.env.KDL_PNG_SCREENSHOT,fullPage:true,scale:'css'});
+  await format.selectOption('jpg');
+  assert.equal(await pngLink.count(),0);
   await input.setInputFiles({name:'bad.png',mimeType:'image/png',buffer:Buffer.from('not an image')});
   await button('產生 JPG').click();await p.getByRole('alert').filter({hasText:'只支援有效'}).waitFor();
   assert.equal(await img.count(),0);
@@ -84,7 +125,7 @@ try {
   await button('產生 JPG').click();await dl.waitFor();
   assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
   assert.deepEqual(errors,[]);assert.deepEqual(outbound,[]);
-  console.log(`PASS image compress ${wk?'WebKit':'Chromium'} ${width}: ${png.buffer.length} to ${bytes.length}, exact dimensions, transparency to white, EXIF, no growth download, invalid/cancel/retry, no upload`);
+  console.log(`PASS image compress ${wk?'WebKit':'Chromium'} ${width}: ${png.buffer.length} to ${bytes.length}, exact dimensions, transparency to white, EXIF, PNG download and alpha, format switching, invalid/cancel/retry, no upload`);
   await p.close();
  }
 }finally{await browser.close();}
