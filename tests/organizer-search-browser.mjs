@@ -31,11 +31,14 @@ try{
   for(const [t,b] of notes){
    await title.fill(t);await body.fill(b);await btn('儲存記事').click();await h(t).waitFor();
   }
+  const beforeSearch=await search.boundingBox(),beforeTitle=await title.boundingBox();
+  assert.ok(beforeSearch.y<beforeTitle.y,'search appears before the editor');
   const stored=await p.evaluate(()=>localStorage.getItem('kdl.organizer.v1'));
   await search.fill('PDF　透明');await h(notes[0][0]).waitFor();
   assert.equal(await h(notes[1][0]).count(),0);
   assert.equal(await h(notes[2][0]).count(),0);
   await p.getByText('找到 1 則記事',{exact:true}).waitFor();
+  assert.ok((await search.boundingBox()).width>=140);
   if(process.env.KDL_NOTE_SHOT&&width===390)await p.screenshot({path:process.env.KDL_NOTE_SHOT,fullPage:true,scale:'css'});
   assert.equal(await p.evaluate(()=>localStorage.getItem('kdl.organizer.v1')),stored);
   assert.deepEqual(await p.evaluate(()=>Object.values(sessionStorage).filter(s=>s.includes('PDF　透明'))),[]);
@@ -53,6 +56,26 @@ try{
   await p.reload();await workspace();
   assert.equal(await search.inputValue(),'');
   await p.getByText('確認已完成',{exact:true}).waitFor();
+  assert.equal(await btn('新增記事').getAttribute('aria-expanded'),'false');
+  assert.equal(await title.isVisible(),false);
+  await btn('新增記事').press('Enter');
+  await title.waitFor();
+  assert.equal(await title.evaluate(el=>el===document.activeElement),true);
+  await title.fill('未儲存草稿');
+  await body.fill('先保留');
+  await btn('收起表單').click();
+  assert.equal(await title.isVisible(),false);
+  assert.equal(await btn('繼續草稿').getAttribute('aria-expanded'),'false');
+  await btn('繼續草稿').click();
+  assert.equal(await title.inputValue(),'未儲存草稿');
+  assert.equal(await body.inputValue(),'先保留');
+  await btn('收起表單').click();
+  await btn('編輯 調整ＰＤＦ').click();
+  await title.waitFor();
+  assert.equal(await title.evaluate(el=>el===document.activeElement),true);
+  assert.equal(await title.inputValue(),'調整ＰＤＦ');
+  assert.equal(await body.inputValue(),'確認已完成');
+  assert.equal(await h('未儲存草稿').count(),0);
   assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   assert.deepEqual(outside,[]);assert.deepEqual(errors,[]);
   console.log(`PASS notes search ${wk?'WebKit':'Chromium'} ${width}: title/body, fullwidth, empty/clear/focus, editing out of filter, calendar, reload and no data writes by search`);

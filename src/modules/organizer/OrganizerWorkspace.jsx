@@ -22,6 +22,8 @@ export default function OrganizerWorkspace({ onBack }) {
   const [blocked, setBlocked] = useState(initial.blocked);
   const [mode, setMode] = useState('notes');
   const [note, setNote] = useState(emptyNote);
+  const [noteEditorOpen, setNoteEditorOpen] = useState(() => !initial.data.notes.length);
+  const focusNoteEditor = useRef(false);
   const [noteQuery, setNoteQuery] = useState('');
   const searchNotesInput = useRef(null);
   const visibleNotes = filterNotes(data.notes, noteQuery);
@@ -53,6 +55,19 @@ export default function OrganizerWorkspace({ onBack }) {
   const cancelDeleteButton = useRef(null);
   const deleteButtons = useRef(new Map());
   const returnFocus = useRef(null);
+
+  function openNoteEditor() {
+    if (noteEditorOpen) titleInput.current?.focus();
+    else {
+      focusNoteEditor.current = true;
+      setNoteEditorOpen(true);
+    }
+  }
+  useLayoutEffect(() => {
+    if (mode !== 'notes' || !noteEditorOpen || !focusNoteEditor.current) return;
+    focusNoteEditor.current = false;
+    titleInput.current?.focus();
+  }, [mode, noteEditorOpen]);
 
   useLayoutEffect(() => {
     if (confirm && !blocked) {
@@ -129,9 +144,14 @@ export default function OrganizerWorkspace({ onBack }) {
   }
 
   function edit(item) {
-    if (mode === 'notes') setNote({ ...item }); else setEvent({ ...item });
     setMessage('');
-    titleInput.current?.focus();
+    if (mode === 'notes') {
+      setNote({ ...item });
+      openNoteEditor();
+    } else {
+      setEvent({ ...item });
+      titleInput.current?.focus();
+    }
   }
 
   function filterDay(day) {
@@ -214,22 +234,29 @@ export default function OrganizerWorkspace({ onBack }) {
       <button type="button" className={button + ' mt-2'} onClick={() => setAlerts([])}>關閉提醒</button>
     </aside>}
     {mode === 'notes' ? <div className="grid gap-4 md:grid-cols-2">
-      {!blocked && <form className={pane + ' space-y-3'} onSubmit={submitNote}>
-        <h2 className="font-semibold">{note.id ? '編輯記事' : '新增記事'}</h2>
-        <label className="block text-sm">記事標題<input ref={titleInput} className={input} required maxLength={LIMITS.title} value={note.title} onChange={e => setNote({ ...note, title: e.target.value })} /></label>
-        <label className="block text-sm">內容<textarea aria-label="內容" className={input} rows={5} maxLength={LIMITS.body} value={note.body} onChange={e => setNote({ ...note, body: e.target.value })} /></label>
-        <div className="flex flex-wrap gap-2"><button className={primary}>儲存記事</button>{note.id && <button className={button} type="button" onClick={() => setNote(emptyNote())}>取消編輯</button>}</div>
-      </form>}
-      <section className={pane} aria-labelledby={`${uid}-notes`}>
-        <h2 id={`${uid}-notes`} ref={listHeading} tabIndex={-1} className="font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold">我的記事</h2>
-        {data.notes.length > 0 && <div className="mt-3">
+      {!blocked && (data.notes.length > 0 || !noteEditorOpen) && <div className={pane+' flex flex-col items-start gap-3 sm:flex-row md:col-span-2'}>
+        {data.notes.length > 0 && <div className="w-full min-w-0 sm:w-auto sm:flex-1">
           <label htmlFor={`${uid}-note-search`} className="block text-sm">搜尋記事</label>
           <div className="flex items-start gap-2">
             <input id={`${uid}-note-search`} ref={searchNotesInput} type="search" autoComplete="off" maxLength={120} className={input+' [&::-webkit-search-cancel-button]:appearance-none'} value={noteQuery} onChange={e=>changeNoteQuery(e.target.value)} placeholder="標題或內容" />
             {noteQuery && <button type="button" className={button+' mt-1 shrink-0'} onClick={()=>{changeNoteQuery('');searchNotesInput.current?.focus();}}>清除搜尋</button>}
           </div>
+          {searchingNotes && data.notes.length > 0 && <p role="status" className={muted+' mt-2'}>{visibleNotes.length ? `找到 ${visibleNotes.length} 則記事` : '找不到符合的記事。'}</p>}
         </div>}
-        {searchingNotes && data.notes.length > 0 && <p role="status" className={muted+' mt-2'}>{visibleNotes.length ? `找到 ${visibleNotes.length} 則記事` : '找不到符合的記事。'}</p>}
+        <button type="button" className={(noteEditorOpen ? button : primary)+(data.notes.length ? ' sm:mt-6' : '')}
+          aria-controls={`${uid}-note-editor`} aria-expanded={noteEditorOpen}
+          onClick={() => { if (noteEditorOpen) setNoteEditorOpen(false); else openNoteEditor(); }}>
+          {noteEditorOpen ? '收起表單' : note.id ? '繼續編輯' : note.title || note.body ? '繼續草稿' : '新增記事'}
+        </button>
+      </div>}
+      {!blocked && <form id={`${uid}-note-editor`} hidden={!noteEditorOpen} className={pane + ' space-y-3'} onSubmit={submitNote}>
+        <h2 className="font-semibold">{note.id ? '編輯記事' : '新增記事'}</h2>
+        <label className="block text-sm">記事標題<input ref={titleInput} className={input} required maxLength={LIMITS.title} value={note.title} onChange={e => setNote({ ...note, title: e.target.value })} /></label>
+        <label className="block text-sm">內容<textarea aria-label="內容" className={input} rows={5} maxLength={LIMITS.body} value={note.body} onChange={e => setNote({ ...note, body: e.target.value })} /></label>
+        <div className="flex flex-wrap gap-2"><button className={primary}>儲存記事</button>{note.id && <button className={button} type="button" onClick={() => setNote(emptyNote())}>取消編輯</button>}</div>
+      </form>}
+      <section className={pane+(!noteEditorOpen || blocked ? ' md:col-span-2' : '')} aria-labelledby={`${uid}-notes`}>
+        <h2 id={`${uid}-notes`} ref={listHeading} tabIndex={-1} className="font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold">我的記事</h2>
         {visibleNotes.length ? <ul className="mt-2 divide-y divide-zinc-200 dark:divide-zinc-700">{visibleNotes.map(item => <li key={item.id} className="py-3">
           <h3 className="break-words font-medium">{item.title}</h3><p className="whitespace-pre-wrap break-words text-sm">{item.body}</p>
           {actions('notes', item)}
