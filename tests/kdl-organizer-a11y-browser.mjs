@@ -114,6 +114,7 @@ try {
     assert.equal(await heading(id + '-刪除記事').count(), 0);
     await btn('日曆').click();
     await btn('新增行程').click();
+    await btn('查看所有日期').click();
     assert.equal(await heading(id + '-保留行程').count(), 1);
     assert.equal(await heading(id + '-刪除行程').count(), 0);
     assert.equal(await defaultReminder.isVisible(), false);

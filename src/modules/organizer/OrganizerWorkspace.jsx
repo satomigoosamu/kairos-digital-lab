@@ -55,7 +55,12 @@ export default function OrganizerWorkspace({ onBack }) {
   const focusEventEditor = useRef(false);
   const [today,setToday] = useState(() => localDateKey());
   const [month,setMonth] = useState(()=>{const now=new Date();return new Date(now.getFullYear(),now.getMonth(),1);});
-  const moveMonth=step=>setMonth(m=>{const n=new Date(m.getFullYear(),m.getMonth()+step,1);return n.getFullYear()>=1900&&n.getFullYear()<=9999?n:m;});
+  function moveMonth(step) {
+    const next = new Date(month.getFullYear(), month.getMonth() + step, 1);
+    if (next.getFullYear() < 1900 || next.getFullYear() > 9999) return;
+    showAgenda('month');
+    setMonth(next);
+  }
   const dates=Array.from({length:new Date(month.getFullYear(),month.getMonth()+1,0).getDate()},(_,i)=>localDateKey(new Date(month.getFullYear(),month.getMonth(),i+1)));
   function updateDefault(value){
     if(!REMINDERS.some(r=>r.id===value))return;
@@ -64,6 +69,7 @@ export default function OrganizerWorkspace({ onBack }) {
     catch{setMessage('本頁已更新預設提醒，瀏覽器未能儲存設定。');}
   }
   const [dayFilter, setDayFilter] = useState('');
+  const [agendaScope, setAgendaScope] = useState('month');
   const [message, setMessage] = useState('');
   const [confirm, setConfirm] = useState(null);
   const [alerts, setAlerts] = useState([]);
@@ -143,7 +149,12 @@ export default function OrganizerWorkspace({ onBack }) {
   }, [data.events]);
 
   const ordered = [...data.events].sort(eventOrder);
-  const events = dayFilter ? ordered.filter(item => item.day === dayFilter) : ordered;
+  const monthKey = localDateKey(month).slice(0, 7);
+  const monthLabel = `${month.getFullYear()} 年 ${month.getMonth()+1} 月`;
+  const events = dayFilter
+    ? ordered.filter(item => item.day === dayFilter)
+    : agendaScope === 'month' ? ordered.filter(item => item.day.startsWith(monthKey + '-')) : ordered;
+  const agendaLabel = dayFilter || (agendaScope === 'month' ? monthLabel : '所有日期');
 
   function persist(change, success) {
     const target = storage();
@@ -184,6 +195,10 @@ export default function OrganizerWorkspace({ onBack }) {
       ? current.events.map(n => n.id === item.id ? item : n) : [item, ...current.events] }), '行程已儲存。')) {
       resetEvent(item.day);
       if (dayFilter && dayFilter !== item.day) filterDay(item.day);
+      else if (!dayFilter && agendaScope === 'month') {
+        const date = localEventDate(item.day, '12:00');
+        if (date) showMonthOf(date);
+      }
     }
   }
 
@@ -203,9 +218,16 @@ export default function OrganizerWorkspace({ onBack }) {
     setConfirm(null);
     const date = localEventDate(day, '12:00');
     setDayFilter(date ? day : '');
-    if (date) setMonth(current =>
-      current.getFullYear() === date.getFullYear() && current.getMonth() === date.getMonth()
-        ? current : new Date(date.getFullYear(), date.getMonth(), 1));
+    if (date) showMonthOf(date);
+  }
+  function showMonthOf(date) {
+    setMonth(current => current.getFullYear() === date.getFullYear() && current.getMonth() === date.getMonth()
+      ? current : new Date(date.getFullYear(), date.getMonth(), 1));
+  }
+  function showAgenda(scope, focusList = false) {
+    setAgendaScope(scope);
+    filterDay('');
+    if (focusList) listHeading.current?.focus();
   }
 
   function goToToday() {
@@ -329,7 +351,7 @@ export default function OrganizerWorkspace({ onBack }) {
           </header>
             <div className="flex items-center justify-between gap-2">
               <button type="button" className={button} onClick={()=>moveMonth(-1)}>上個月</button>
-              <span className="text-sm font-semibold">{month.getFullYear()} 年 {month.getMonth()+1} 月</span>
+              <span className="text-sm font-semibold">{monthLabel}</span>
               <button type="button" className={button} onClick={()=>moveMonth(1)}>下個月</button>
             </div>
             <div className="mt-2 grid grid-cols-7 gap-0.5 text-center">
@@ -349,16 +371,21 @@ export default function OrganizerWorkspace({ onBack }) {
               {eventEditorOpen ? '收起表單' : event.id ? '繼續編輯' : eventDraftChanged ? '繼續草稿' : '新增行程'}
             </button>}
           </header>
-          {dayFilter === today && events.length > 0 && <p role="status" className={muted+' mt-2'}>今天有 {events.length} 個行程</p>}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p role="status" className={muted}>{dayFilter === today && events.length > 0 ? `今天有 ${events.length} 個行程` : `${agendaLabel} · ${events.length} 個行程`}</p>
+            <div className="flex flex-wrap gap-2">
+              {(dayFilter || agendaScope === 'all') && <button className={button} type="button" onClick={() => showAgenda('month', true)}>查看當月</button>}
+              {(dayFilter || agendaScope !== 'all') && <button className={button} type="button" onClick={() => showAgenda('all', true)}>查看所有日期</button>}
+            </div>
+          </div>
           {events.length ? <ul className="mt-2 divide-y divide-zinc-200 dark:divide-zinc-700">{events.map(item => <li key={item.id} className="py-3">
             <h3 className="break-words font-medium">{item.title}</h3>
             <p className={muted}>{item.day} {item.time}・{REMINDERS.find(reminder => reminder.id === item.reminder).label}</p>
             {item.detail && <p className="mt-1 whitespace-pre-wrap break-words text-sm">{item.detail}</p>}
             {actions('events', item)}
-          </li>)}</ul> : <p className={muted + ' mt-2'}>{dayFilter === today ? '今天沒有行程。' : dayFilter ? '這天沒有行程。' : '還沒有行程。'}</p>}
+          </li>)}</ul> : <p className={muted + ' mt-2'}>{dayFilter === today ? '今天沒有行程。' : dayFilter ? '這天沒有行程。' : agendaScope === 'month' && ordered.length ? '這個月沒有行程。' : '還沒有行程。'}</p>}
           <div className="border-t border-zinc-200 pt-2 dark:border-zinc-700">
           <label className="mt-2 block text-sm">依日期篩選<input type="date" className={dateInput} min="1900-01-01" max="9999-12-31" value={dayFilter} onChange={e => filterDay(e.target.value)} /></label>
-          {dayFilter && <button className={button + ' mt-2'} type="button" onClick={() => filterDay('')}>查看所有日期</button>}
           </div>
         </section>
         {!blocked && <div className="min-w-0 space-y-3 md:col-span-2">

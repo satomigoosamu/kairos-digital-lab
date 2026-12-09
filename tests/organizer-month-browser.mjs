@@ -1,0 +1,73 @@
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {resolve} from 'node:path';
+import {chromium,webkit,devices} from 'playwright';
+const wk=process.env.KDL_WEBKIT==='1', dir=process.env.KDL_STATIC_DIR||'dist', origin='https://kdl-agenda-month.test';
+const csp=(await readFile(resolve(dir,'_headers'),'utf8')).match(/^\s*Content-Security-Policy:[ \t]*(.+)$/mi)[1].trim();
+const b=await (wk?webkit:chromium).launch({headless:true,...(!wk&&process.env.BROWSER_EXE?{executablePath:process.env.BROWSER_EXE}:{})});
+try{
+ for(const width of wk?[390]:[320,390,1440]){
+  const p=await b.newPage({...(wk?devices['iPhone 13']:{}),viewport:{width,height:800},colorScheme:width===390?'dark':'light',hasTouch:width<640,timezoneId:"Asia/Taipei"});
+  const outside=[],errors=[];
+  p.on('pageerror',e=>errors.push(e.message));
+  await p.route(/^https?:/,async route=>{
+   const req=route.request(),u=new URL(req.url());
+   if(u.origin==='https://fonts.googleapis.com'&&u.pathname==='/css2'&&req.method()==='GET')return route.fulfill({status:200,contentType:'text/css',body:''});
+   if(u.origin!==origin||req.method()!=='GET'||req.postData()){outside.push(u.origin);return route.abort();}
+   const field=u.pathname==='/'?'/index.html':u.pathname;
+   if(!/^\/(?:index\.html|release\.json|assets\/[\w.-]+|brand\/[\w.-]+)$/.test(field))return route.fulfill({status:404});
+   return route.fulfill({path:resolve(dir,'.'+field),headers:field==='/index.html'?{'content-security-policy':csp}:{}});
+  });
+  await p.clock.setFixedTime('2026-12-30T16:15:00Z');
+  const rows=[['2026-11-28','前月行程'],['2026-12-30','月底行程'],['2027-01-02','下月行程'],['2027-01-07','下月另一天']];
+  const raw=JSON.stringify({version:1,notes:[],events:rows.map(([day,title],i)=>({id:String(i+1).padStart(32,'0'),day,title,time:'09:00',reminder:'none',detail:''}))});
+  await p.addInitScript(raw=>localStorage.setItem('kdl.organizer.v1',raw),raw);
+  await p.goto(origin);
+  const btn=n=>p.getByRole('button',{name:n,exact:true});
+  const h=n=>p.getByRole('heading',{name:n,exact:true});
+  const date=d=>p.getByRole('button',{name:new RegExp('^'+d+'，')});
+  await btn('模組中心').click();
+  await p.getByRole('searchbox',{name:'搜尋工具',exact:true}).fill('日曆');
+  await btn('開啟記事本與日曆').click();await btn('日曆').click();
+  await h('月底行程').waitFor();
+  assert.equal(await h('前月行程').count(),0,'default agenda shows only the calendar month');
+  assert.equal(await h('下月行程').count(),0);
+  await btn('今天').click();
+  await p.getByText('今天沒有行程。',{exact:true}).waitFor();
+  await btn('下個月').click();
+  await p.getByText('2027 年 1 月 · 2 個行程',{exact:true}).waitFor();
+  await h('下月行程').waitFor();
+  assert.equal(await h('月底行程').count(),0);
+  assert.equal(await p.getByLabel('依日期篩選',{exact:true}).inputValue(),'');
+  await date('2027-01-02').click();
+  await h('下月行程').waitFor();
+  assert.equal(await h('下月另一天').count(),0);
+  await btn('查看當月').click();
+  await h('下月另一天').waitFor();
+  await btn('查看所有日期').click();
+  assert.equal(await h('行程列表').evaluate(el=>el===document.activeElement),true);
+  for(const [,title] of rows)await h(title).waitFor();
+  await btn('查看當月').click();
+  assert.equal(await h('月底行程').count(),0);
+  const filter=p.getByLabel('依日期篩選',{exact:true});
+  await filter.fill('2026-11-28');
+  assert.equal(await date('2026-11-28').getAttribute('aria-pressed'),'true');
+  await h('前月行程').waitFor();
+  assert.equal(await h('下月行程').count(),0);
+  await btn('查看當月').click();await btn('上個月').click();
+  await p.getByText('這個月沒有行程。',{exact:true}).waitFor();
+  assert.equal(await p.evaluate(()=>localStorage.getItem('kdl.organizer.v1')),raw);
+  await btn('新增行程').click();
+  await p.getByLabel('行程名稱',{exact:true}).fill('跨月新行程');
+  await p.getByLabel('日期',{exact:true}).fill('2027-02-03');
+  await btn('儲存行程').click();
+  await h('跨月新行程').waitFor();
+  await p.getByText('2027 年 2 月 · 1 個行程',{exact:true}).waitFor();
+  assert.equal(await h('前月行程').count(),0);
+  assert.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem('kdl.organizer.v1')).events.length),5);
+  assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  assert.deepEqual(outside,[]);assert.deepEqual(errors,[]);
+  console.log(`PASS monthly agenda ${wk?'WebKit':'Chromium'} ${width}: month/day/all, year boundary, empty month, typed filter, save on another month, no data change by filters`);
+  await p.close();
+ }
+}finally{await b.close();}
