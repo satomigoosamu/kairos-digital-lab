@@ -24,6 +24,11 @@ function ReminderSelect({ label, value, onChange }) {
 }
 const dateInput = input+' organizer-native-date';
 const cleanup = (value) => value.trim();
+function agendaDateLabel(day, includeYear) {
+  const date = localEventDate(day, '12:00');
+  if (!date) return day;
+  return `${includeYear ? `${date.getFullYear()} 年 ` : ''}${date.getMonth()+1} 月 ${date.getDate()} 日 週${'日一二三四五六'[date.getDay()]}`;
+}
 const emptyNote = () => ({ title: '', body: '' });
 const emptyEvent = (reminder='none', day=localDateKey()) => ({ title: '', day, time: '09:00', reminder, detail: '' });
 const defaultKey = 'kdl.organizer.defaultReminder.v1';
@@ -155,6 +160,11 @@ export default function OrganizerWorkspace({ onBack }) {
     ? ordered.filter(item => item.day === dayFilter)
     : agendaScope === 'month' ? ordered.filter(item => item.day.startsWith(monthKey + '-')) : ordered;
   const agendaLabel = dayFilter || (agendaScope === 'month' ? monthLabel : '所有日期');
+  const agendaGroups = new Map();
+  for (const item of events) {
+    if (!agendaGroups.has(item.day)) agendaGroups.set(item.day, []);
+    agendaGroups.get(item.day).push(item);
+  }
 
   function persist(change, success) {
     const target = storage();
@@ -378,12 +388,24 @@ export default function OrganizerWorkspace({ onBack }) {
               {(dayFilter || agendaScope !== 'all') && <button className={button} type="button" onClick={() => showAgenda('all', true)}>查看所有日期</button>}
             </div>
           </div>
-          {events.length ? <ul className="mt-2 divide-y divide-zinc-200 dark:divide-zinc-700">{events.map(item => <li key={item.id} className="py-3">
-            <h3 className="break-words font-medium">{item.title}</h3>
-            <p className={muted}>{item.day} {item.time}・{REMINDERS.find(reminder => reminder.id === item.reminder).label}</p>
-            {item.detail && <p className="mt-1 whitespace-pre-wrap break-words text-sm">{item.detail}</p>}
-            {actions('events', item)}
-          </li>)}</ul> : <p className={muted + ' mt-2'}>{dayFilter === today ? '今天沒有行程。' : dayFilter ? '這天沒有行程。' : agendaScope === 'month' && ordered.length ? '這個月沒有行程。' : '還沒有行程。'}</p>}
+          {events.length ? <div className="space-y-3">{Array.from(agendaGroups, ([day, entries]) => {
+            const dayTitle = `${uid}-agenda-${day}`;
+            return <div key={day} className="rounded-lg border border-zinc-200 dark:border-zinc-700">
+              <h3 id={dayTitle} className="rounded-t-lg bg-paper px-3 py-2 text-sm font-semibold dark:bg-obsidian">
+                <time dateTime={day}>{agendaDateLabel(day, agendaScope === 'all' && !dayFilter)}</time>
+                {day === today && <span className={muted+' ml-2 font-normal'}>今天</span>}
+              </h3>
+              <ul aria-labelledby={dayTitle} className="divide-y divide-zinc-200 dark:divide-zinc-700">{entries.map(item => <li key={item.id} className="grid grid-cols-[auto_minmax(0,1fr)] gap-3 px-3 py-3">
+                <time dateTime={`${item.day}T${item.time}`} className="pt-0.5 font-mono text-sm font-semibold tabular-nums">{item.time}</time>
+                <div className="min-w-0">
+                  <h4 className="break-words font-medium">{item.title}</h4>
+                  <p className={muted}>{REMINDERS.find(reminder => reminder.id === item.reminder).label}</p>
+                  {item.detail && <p className="mt-1 whitespace-pre-wrap break-words text-sm">{item.detail}</p>}
+                  {actions('events', item)}
+                </div>
+              </li>)}</ul>
+            </div>;
+          })}</div> : <p className={muted + ' mt-2'}>{dayFilter === today ? '今天沒有行程。' : dayFilter ? '這天沒有行程。' : agendaScope === 'month' && ordered.length ? '這個月沒有行程。' : '還沒有行程。'}</p>}
           <div className="border-t border-zinc-200 pt-2 dark:border-zinc-700">
           <label className="mt-2 block text-sm">依日期篩選<input type="date" className={dateInput} min="1900-01-01" max="9999-12-31" value={dayFilter} onChange={e => filterDay(e.target.value)} /></label>
           </div>
