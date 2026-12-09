@@ -17,9 +17,12 @@ export function resolveDirectEntry(hash) {
   }
   const module = getModule(id);
   if (module?.surface !== 'workspace' || module.status !== 'implemented') return null;
-  if (mode && (id !== 'pdf-pages' || !PDF_PAGE_MODES.some(([valid]) => valid === mode))) return null;
+  const pdfMode = id === 'pdf-pages' && PDF_PAGE_MODES.some(([valid]) => valid === mode) ? mode : undefined;
+  const organizerView = id === 'organizer' ? (mode === 'calendar' ? 'calendar' : 'notes') : undefined;
+  if (mode && !pdfMode && !(id === 'organizer' && mode === 'calendar')) return null;
   return { domain:module.legacyEntry.domain, launch:{
-    ...module.legacyEntry, pdfMode:mode,
+    ...module.legacyEntry, pdfMode,
+    ...(organizerView ? { organizerView } : {}),
     catalogReturn:{ sectionId:catalogSectionFor(module.categoryId)?.id, resultId:id },
   } };
 }

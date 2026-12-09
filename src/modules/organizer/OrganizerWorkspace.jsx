@@ -34,20 +34,25 @@ const emptyEvent = (reminder='none', day=localDateKey()) => ({ title: '', day, t
 const defaultKey = 'kdl.organizer.defaultReminder.v1';
 const storage = () => { try { return window.localStorage; } catch { return null; } };
 
-export default function OrganizerWorkspace({ onBack, initialCalendar = false, initialNotes = false, calendarRequest = 0, notesRequest = 0 }) {
+export default function OrganizerWorkspace({ onBack, directView, initialCalendar = false, initialNotes = false, calendarRequest = 0, notesRequest = 0 }) {
   const uid = useId();
   const [initial] = useState(() => readOrganizer(storage()));
   const [data, setData] = useState(initial.data);
   const [blocked, setBlocked] = useState(initial.blocked);
-  const [mode, setMode] = useState(initialCalendar ? 'calendar' : 'notes');
+  const [mode, setMode] = useState(directView ?? (initialCalendar ? 'calendar' : 'notes'));
   const quickCalendarTab = useRef(null);
   const quickNotesTab = useRef(null);
   const previousCalendarRequest = useRef(calendarRequest);
   const previousNotesRequest = useRef(notesRequest);
   useEffect(() => {
-    if (initialCalendar) quickCalendarTab.current?.focus();
+    if (directView) {
+      setMode(directView);
+      setConfirm(null);
+      setMessage('');
+      (directView === 'calendar' ? quickCalendarTab : quickNotesTab).current?.focus();
+    } else if (initialCalendar) quickCalendarTab.current?.focus();
     else if (initialNotes) quickNotesTab.current?.focus();
-  }, [initialCalendar, initialNotes]);
+  }, [directView, initialCalendar, initialNotes]);
   useEffect(() => {
     if (previousCalendarRequest.current === calendarRequest) return;
     previousCalendarRequest.current = calendarRequest;

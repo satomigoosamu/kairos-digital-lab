@@ -540,7 +540,7 @@ export default function App() {
           <Suspense fallback={<p role="status">載入工具…</p>}>
             {isArchive ? <ArchiveInspection onBack={() => handleOpenModule('organizer', undefined, toolLaunch?.catalogReturn)} /> : <>
               {toolLaunch?.toolId==='organizer' && hasInspectionDraft() && <div className="mx-auto max-w-3xl px-4 pt-4 sm:px-6"><button className="text-sm underline" type="button" onClick={()=>setToolLaunch(current=>({...current,toolId:'inspection-archive'}))}>開啟舊巡檢草稿</button></div>}
-              <CatalogTool key={toolLaunch?.pdfMode} initialMode={toolLaunch?.pdfMode} initialCalendar={toolLaunch?.initialCalendar} calendarRequest={calendarRequest} initialNotes={toolLaunch?.initialNotes} notesRequest={notesRequest} onBack={handleReturnToCatalog}
+              <CatalogTool key={toolLaunch?.pdfMode} initialMode={toolLaunch?.pdfMode} directView={toolLaunch?.organizerView} initialCalendar={toolLaunch?.initialCalendar} calendarRequest={calendarRequest} initialNotes={toolLaunch?.initialNotes} notesRequest={notesRequest} onBack={handleReturnToCatalog}
                 coffeeBlocked={timerActive||!!quickPanel||isImportOpen}
                 onFindCoffee={()=>{footerCoffee.current?.focus();footerCoffee.current?.scrollIntoView({block:'nearest'});}} />
             </>}
