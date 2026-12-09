@@ -72,6 +72,9 @@ export default function App() {
   const [isImportOpen, setIsImportOpen] = useState(false);
   const helpDialog = useRef(null);
   const catalogButton = useRef(null);
+  const activeBankButton = useRef(null);
+  const emptyBankImportButton = useRef(null);
+  const restoreBankFocus = useRef(false);
 
   const [restoreVersion, setRestoreVersion] = useState(0);
   const [renamingId, setRenamingId] = useState(null);
@@ -181,6 +184,7 @@ export default function App() {
       updatedAt: Date.now(),
     };
     const saved = await saveProject(copy);
+    restoreBankFocus.current = true;
     setProjects((prev) => [...prev, saved]);
     handleSelectTab(saved.id);
   };
@@ -190,20 +194,33 @@ export default function App() {
     await deleteProjectById(id);
     try { clearSession(id); } catch { /* Project is already deleted. */ }
     const remaining = projects.filter((p) => p.id !== id);
+    restoreBankFocus.current = true;
     setProjects(remaining);
     if (activeTabId === id) {
       handleSelectTab(remaining[0]?.id || null);
     }
   };
 
+  const exitRename = () => {
+    restoreBankFocus.current = true;
+    setRenamingId(null);
+  };
+
   const commitRename = async (proj) => {
     const trimmed = renameInput.trim();
-    setRenamingId(null);
+    exitRename();
     if (!trimmed || trimmed === proj.title) return;
     await handleUpdateProject({ ...proj, title: trimmed });
   };
 
   const activeProject = projects.find((p) => p.id === activeTabId) || projects[0] || null;
+  const activeProjectId = activeProject?.id;
+
+  useEffect(() => {
+    if (!restoreBankFocus.current) return;
+    restoreBankFocus.current = false;
+    if (isStudyWorkspace) (activeBankButton.current || emptyBankImportButton.current)?.focus();
+  }, [activeProjectId, renamingId, isStudyWorkspace]);
 
   return (
     <div className={`flex min-h-screen flex-col bg-paper text-charcoal transition-colors dark:bg-obsidian dark:text-zinc-100 ${showDock?'pb-[calc(4rem+env(safe-area-inset-bottom))] lg:pb-0':''}`}>
@@ -274,9 +291,9 @@ export default function App() {
               type="button"
               onClick={toggleDarkMode}
               title={darkMode ? '切換至暖紙白日間模式' : '切換至深色專注考場模式'}
-              className="rounded-lg border border-zinc-200 bg-paper p-2 text-slateink transition hover:border-gold hover:text-charcoal dark:border-zinc-700 dark:bg-obsidian dark:text-zinc-300"
+              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-zinc-200 bg-paper text-slateink transition hover:border-gold hover:text-charcoal focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-gold dark:border-zinc-700 dark:bg-obsidian dark:text-zinc-300"
             >
-              {darkMode ? <Sun className="h-4 w-4 text-gold" /> : <Moon className="h-4 w-4" />}
+              {darkMode ? <Sun className="h-4 w-4 text-gold" aria-hidden="true" /> : <Moon className="h-4 w-4" aria-hidden="true" />}
             </button>
           </div>
         </div>
@@ -284,92 +301,97 @@ export default function App() {
         {isStudyWorkspace && activeProject && (
           <div className="border-t border-zinc-100 bg-paper/70 dark:border-zinc-800/80 dark:bg-obsidian/60">
             <div className="mx-auto flex max-w-5xl items-center justify-between gap-2 overflow-x-auto px-4 py-2 sm:px-6">
-              <div className="flex items-center gap-1.5">
+              <div role="group" aria-label="題庫工作區" className="flex items-center gap-1.5">
                 {projects.map((proj) => {
-                    const isActive = proj.id === activeProject?.id;
-                    const isRenaming = renamingId === proj.id;
+                  const isActive = proj.id === activeProject?.id;
+                  const isRenaming = renamingId === proj.id;
 
-                    return (
-                      <div
-                        key={proj.id}
-                        onClick={() => !isRenaming && handleSelectTab(proj.id)}
-                        className={`group flex shrink-0 cursor-pointer items-center gap-2 rounded-lg border px-3 py-1.5 text-xs transition ${
-                          isActive
-                            ? 'border-gold bg-white font-semibold text-charcoal shadow-sm dark:bg-obsidian-surface dark:text-zinc-100'
-                            : 'border-transparent text-slateink hover:border-zinc-200 hover:bg-white/60 dark:text-zinc-400 dark:hover:border-zinc-800 dark:hover:bg-obsidian-surface/60'
-                        }`}
-                      >
-                        <BookMarked className={`h-3.5 w-3.5 ${isActive ? 'text-gold' : 'text-zinc-400'}`} />
-
-                        {isRenaming ? (
-                          <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
-                            <input
-                              type="text"
-                              autoFocus
-                              value={renameInput}
-                              onChange={(e) => setRenameInput(e.target.value)}
-                              onKeyDown={(e) => {
-                                if (e.key === 'Enter') commitRename(proj);
-                                if (e.key === 'Escape') setRenamingId(null);
-                              }}
-                              className="w-36 rounded border border-gold bg-paper px-1.5 py-0.5 text-xs focus:outline-none dark:bg-obsidian"
-                            />
-                            <button
-                              type="button"
-                              onClick={() => commitRename(proj)}
-                              className="text-emerald-600 hover:text-emerald-500"
-                            >
-                              <Check className="h-3.5 w-3.5" />
-                            </button>
-                          </div>
-                        ) : (
-                          <>
+                  return (
+                    <div
+                      key={proj.id}
+                      className={`flex shrink-0 items-center rounded-lg border text-xs transition ${
+                        isActive
+                          ? 'border-gold bg-white font-semibold text-charcoal shadow-sm dark:bg-obsidian-surface dark:text-zinc-100'
+                          : 'border-transparent text-slateink hover:border-zinc-200 hover:bg-white/60 dark:text-zinc-400 dark:hover:border-zinc-800 dark:hover:bg-obsidian-surface/60'
+                      }`}
+                    >
+                      {isRenaming ? (
+                        <div className="flex items-center gap-1 px-3 py-1.5">
+                          <BookMarked aria-hidden="true" className="h-3.5 w-3.5 text-gold" />
+                          <input
+                            type="text"
+                            aria-label="分頁名稱"
+                            autoFocus
+                            value={renameInput}
+                            onChange={(e) => setRenameInput(e.target.value)}
+                            onKeyDown={(e) => {
+                              if (e.nativeEvent.isComposing) return;
+                              if (e.key === 'Enter') commitRename(proj);
+                              if (e.key === 'Escape') exitRename();
+                            }}
+                            className="w-36 rounded border border-gold bg-paper px-1.5 py-0.5 text-xs focus:outline-none dark:bg-obsidian"
+                          />
+                          <button
+                            type="button"
+                            aria-label="儲存分頁名稱"
+                            onClick={() => commitRename(proj)}
+                            className="text-emerald-600 hover:text-emerald-500"
+                          >
+                            <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                          </button>
+                        </div>
+                      ) : (
+                        <>
+                          <button
+                            type="button"
+                            ref={isActive ? activeBankButton : undefined}
+                            aria-pressed={isActive}
+                            onClick={() => handleSelectTab(proj.id)}
+                            className={`inline-flex min-h-9 items-center gap-2 rounded-lg py-1.5 pl-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-gold ${isActive ? 'pr-2' : 'pr-3'}`}
+                          >
+                            <BookMarked aria-hidden="true" className={`h-3.5 w-3.5 ${isActive ? 'text-gold' : 'text-zinc-400'}`} />
                             <span className="max-w-[180px] truncate">{proj.title}</span>
-                            <span className="font-mono text-[11px] text-zinc-400">
-                              ({proj.questions.length})
-                            </span>
+                            <span className="font-mono text-[11px] text-zinc-400">({proj.questions.length})</span>
+                          </button>
 
-                            {isActive && (
-                              <div
-                                className="ml-1 flex items-center gap-1 border-l border-zinc-200 pl-1.5 dark:border-zinc-700"
-                                onClick={(e) => e.stopPropagation()}
+                          {isActive && (
+                            <div className="ml-1 flex items-center gap-1 border-l border-zinc-200 pl-1.5 pr-2 dark:border-zinc-700">
+                              <button
+                                type="button"
+                                title="重新命名分頁"
+                                onClick={() => {
+                                  setRenamingId(proj.id);
+                                  setRenameInput(proj.title);
+                                }}
+                                className="rounded p-0.5 text-zinc-400 hover:text-charcoal dark:hover:text-zinc-200"
                               >
+                                <Edit3 className="h-3 w-3" aria-hidden="true" />
+                              </button>
+                              {!isLimitReached && (
                                 <button
                                   type="button"
-                                  title="重新命名分頁"
-                                  onClick={() => {
-                                    setRenamingId(proj.id);
-                                    setRenameInput(proj.title);
-                                  }}
+                                  title="複製專案與參數"
+                                  onClick={() => handleDuplicateProject(proj)}
                                   className="rounded p-0.5 text-zinc-400 hover:text-charcoal dark:hover:text-zinc-200"
                                 >
-                                  <Edit3 className="h-3 w-3" />
+                                  <Copy className="h-3 w-3" aria-hidden="true" />
                                 </button>
-                                {!isLimitReached && (
-                                  <button
-                                    type="button"
-                                    title="複製專案與參數"
-                                    onClick={() => handleDuplicateProject(proj)}
-                                    className="rounded p-0.5 text-zinc-400 hover:text-charcoal dark:hover:text-zinc-200"
-                                  >
-                                    <Copy className="h-3 w-3" />
-                                  </button>
-                                )}
-                                <button
-                                  type="button"
-                                  title="刪除此考試分頁"
-                                  onClick={() => handleDeleteProject(proj.id)}
-                                  className="rounded p-0.5 text-zinc-400 hover:text-red-500"
-                                >
-                                  <Trash2 className="h-3 w-3" />
-                                </button>
-                              </div>
-                            )}
-                          </>
-                        )}
-                      </div>
-                    );
-                  })}
+                              )}
+                              <button
+                                type="button"
+                                title="刪除此考試分頁"
+                                onClick={() => handleDeleteProject(proj.id)}
+                                className="rounded p-0.5 text-zinc-400 hover:text-red-500"
+                              >
+                                <Trash2 className="h-3 w-3" aria-hidden="true" />
+                              </button>
+                            </div>
+                          )}
+                        </>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
 
               {isLimitReached && (
@@ -418,6 +440,7 @@ export default function App() {
                 </p>
                 <button
                   type="button"
+                  ref={emptyBankImportButton}
                   onClick={handleOpenImport}
                   className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-lg bg-charcoal px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-zinc-800 dark:bg-gold dark:text-charcoal dark:hover:bg-gold-hover"
                 >

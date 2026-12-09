@@ -1,4 +1,4 @@
-import React, { useEffect, useId, useRef, useState } from 'react';
+import React, { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import {
   LIMITS, REMINDERS, eventOrder, exportCalendar, localDateKey, localEventDate, makeId,
   readOrganizer, reminderDue, saveOrganizer, validEvent, validNote,
@@ -41,6 +41,22 @@ export default function OrganizerWorkspace({ onBack }) {
   const [alerts, setAlerts] = useState([]);
   const shown = useRef(new Set());
   const titleInput = useRef(null);
+  const listHeading = useRef(null);
+  const cancelDeleteButton = useRef(null);
+  const deleteButtons = useRef(new Map());
+  const returnFocus = useRef(null);
+
+  useLayoutEffect(() => {
+    if (confirm && !blocked) {
+      cancelDeleteButton.current?.focus();
+      return;
+    }
+    if (returnFocus.current || (confirm && blocked)) {
+      const trigger = deleteButtons.current.get(returnFocus.current?.trigger);
+      (trigger ?? listHeading.current)?.focus();
+      returnFocus.current = null;
+    }
+  }, [blocked, confirm]);
 
   useEffect(() => {
     function check() {
@@ -109,12 +125,23 @@ export default function OrganizerWorkspace({ onBack }) {
     titleInput.current?.focus();
   }
 
+  function filterDay(day) {
+    setConfirm(null);
+    setDayFilter(day);
+  }
+
+  function cancelDeletion() {
+    returnFocus.current = { trigger: confirm.trigger };
+    setConfirm(null);
+  }
+
   function remove(kind, item) {
     if (persist(current => ({ ...current, [kind]: current[kind].filter(entry => entry.id !== item.id) }),
       kind === 'notes' ? '記事已刪除。' : '行程已刪除。')) {
       if (kind === 'notes' && item.id === note.id) setNote(emptyNote());
       if (kind === 'events' && item.id === event.id) setEvent(emptyEvent(defaultReminder));
       setAlerts(previous => previous.filter(entry => entry.id !== item.id));
+      returnFocus.current = { trigger: null };
       setConfirm(null);
     }
   }
@@ -135,20 +162,31 @@ export default function OrganizerWorkspace({ onBack }) {
   }
 
   function actions(kind, item) {
-    const confirming = confirm?.kind === kind && confirm?.id === item.id;
-    return <div className="mt-3 flex flex-wrap gap-2">
+    const trigger = `${kind}:${item.id}`;
+    const confirming = confirm?.trigger === trigger;
+    return <div className="mt-3 flex flex-wrap gap-2" role={confirming ? 'group' : undefined}
+      aria-label={confirming ? `刪除 ${item.title}？` : undefined}>
       {kind === 'events' && <button type="button" className={button} onClick={() => download(item)} aria-label={`匯出 ${item.title} 的行事曆檔`}>匯出 .ics</button>}
       {!blocked && (confirming ? <>
-        <button type="button" className={button} onClick={() => setConfirm(null)}>取消</button>
+        <button ref={cancelDeleteButton} type="button" className={button} onClick={cancelDeletion}>取消</button>
         <button type="button" className={button + ' text-red-700 dark:text-red-300'} onClick={() => remove(kind, item)}>確認刪除</button>
       </> : <>
         <button type="button" className={button} onClick={() => edit(item)} aria-label={`編輯 ${item.title}`}>編輯</button>
-        <button type="button" className={button} onClick={() => setConfirm({ kind, id: item.id })} aria-label={`刪除 ${item.title}`}>刪除</button>
+        <button type="button" className={button} ref={element => {
+          if (element) deleteButtons.current.set(trigger, element);
+          else deleteButtons.current.delete(trigger);
+        }} onClick={() => setConfirm({ trigger })} aria-label={`刪除 ${item.title}`}>刪除</button>
       </>)}
     </div>;
   }
 
-  return <section aria-labelledby={`${uid}-title`} className="mx-auto max-w-5xl space-y-5 px-4 py-6 sm:px-6">
+  return <section aria-labelledby={`${uid}-title`} className="mx-auto max-w-5xl space-y-5 px-4 py-6 sm:px-6"
+    onKeyDown={event => {
+      if (confirm && event.key === 'Escape' && !event.defaultPrevented) {
+        event.preventDefault();
+        cancelDeletion();
+      }
+    }}>
     <header className="flex flex-wrap items-start justify-between gap-3 border-b border-zinc-200 pb-4 dark:border-zinc-800">
       <div><h1 id={`${uid}-title`} className="text-xl font-bold">記事本與日曆</h1>
         <p className={muted + ' mt-1'}>記下待辦和行程，資料只存這個瀏覽器。</p></div>
@@ -174,7 +212,7 @@ export default function OrganizerWorkspace({ onBack }) {
         <div className="flex flex-wrap gap-2"><button className={primary}>儲存記事</button>{note.id && <button className={button} type="button" onClick={() => setNote(emptyNote())}>取消編輯</button>}</div>
       </form>}
       <section className={pane} aria-labelledby={`${uid}-notes`}>
-        <h2 id={`${uid}-notes`} className="font-semibold">我的記事</h2>
+        <h2 id={`${uid}-notes`} ref={listHeading} tabIndex={-1} className="font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold">我的記事</h2>
         {data.notes.length ? <ul className="mt-2 divide-y divide-zinc-200 dark:divide-zinc-700">{data.notes.map(item => <li key={item.id} className="py-3">
           <h3 className="break-words font-medium">{item.title}</h3><p className="whitespace-pre-wrap break-words text-sm">{item.body}</p>
           {actions('notes', item)}
@@ -182,23 +220,26 @@ export default function OrganizerWorkspace({ onBack }) {
       </section>
     </div> : <>
       <p className={muted}>提醒只會在這個模組開著時顯示。關掉網頁也想收到提醒，可以匯出 .ics 到你的行事曆，並確認 App 的通知設定。</p>
-      {!blocked && <details className={pane}><summary className="cursor-pointer text-sm">預設提醒設定</summary>
-        <label className="mt-2 block text-sm">新行程預設提醒<select aria-label="新行程預設提醒" className={input} value={defaultReminder} onChange={e=>updateDefault(e.target.value)}>
-          {REMINDERS.map(r=><option key={r.id} value={r.id}>{r.label}</option>)}
-        </select></label>
-      </details>}
       <div className="grid gap-4 md:grid-cols-2">
-        {!blocked && <form className={pane + ' space-y-3'} onSubmit={submitEvent}>
-          <h2 className="font-semibold">{event.id ? '編輯行程' : '新增行程'}</h2>
-          <label className="block text-sm">行程名稱<input ref={titleInput} className={input} required maxLength={LIMITS.title} value={event.title} onChange={e => setEvent({ ...event, title: e.target.value })} /></label>
-          <label className="block text-sm">日期<input type="date" className={input} min="1900-01-01" max="9999-12-31" required value={event.day} onChange={e => setEvent({ ...event, day: e.target.value })} /></label>
-          <label className="block text-sm">時間<input type="time" className={input} required value={event.time} onChange={e => setEvent({ ...event, time: e.target.value })} /></label>
-          <label className="block text-sm">提醒<select aria-label="提醒" className={input} value={event.reminder} onChange={e => setEvent({ ...event, reminder: e.target.value })}>
-            {REMINDERS.map(reminder => <option key={reminder.id} value={reminder.id}>{reminder.label}</option>)}
-          </select></label>
-          <label className="block text-sm">備註<textarea className={input} rows={2} maxLength={LIMITS.detail} value={event.detail} onChange={e => setEvent({ ...event, detail: e.target.value })} /></label>
-          <div className="flex flex-wrap gap-2"><button className={primary}>儲存行程</button>{event.id && <button className={button} type="button" onClick={() => setEvent(emptyEvent(defaultReminder))}>取消編輯</button>}</div>
-        </form>}
+        {!blocked && <div className="min-w-0 space-y-3">
+          <form className={pane + ' space-y-3'} onSubmit={submitEvent}>
+            <h2 className="font-semibold">{event.id ? '編輯行程' : '新增行程'}</h2>
+            <label className="block text-sm">行程名稱<input ref={titleInput} className={input} required maxLength={LIMITS.title} value={event.title} onChange={e => setEvent({ ...event, title: e.target.value })} /></label>
+            <label className="block text-sm">日期<input type="date" className={input} min="1900-01-01" max="9999-12-31" required value={event.day} onChange={e => setEvent({ ...event, day: e.target.value })} /></label>
+            <label className="block text-sm">時間<input type="time" className={input} required value={event.time} onChange={e => setEvent({ ...event, time: e.target.value })} /></label>
+            <label className="block text-sm">提醒<select aria-label="提醒" className={input} value={event.reminder} onChange={e => setEvent({ ...event, reminder: e.target.value })}>
+              {REMINDERS.map(reminder => <option key={reminder.id} value={reminder.id}>{reminder.label}</option>)}
+            </select></label>
+            <label className="block text-sm">備註<textarea className={input} rows={2} maxLength={LIMITS.detail} value={event.detail} onChange={e => setEvent({ ...event, detail: e.target.value })} /></label>
+            <div className="flex flex-wrap gap-2"><button className={primary}>儲存行程</button>{event.id && <button className={button} type="button" onClick={() => setEvent(emptyEvent(defaultReminder))}>取消編輯</button>}</div>
+          </form>
+          <details className={pane}>
+            <summary className="min-h-11 cursor-pointer rounded-md py-3 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold">預設提醒設定</summary>
+            <label className="mt-2 block text-sm">新行程預設提醒<select aria-label="新行程預設提醒" className={input} value={defaultReminder} onChange={e=>updateDefault(e.target.value)}>
+              {REMINDERS.map(r=><option key={r.id} value={r.id}>{r.label}</option>)}
+            </select></label>
+          </details>
+        </div>}
         <section className={pane} aria-labelledby={`${uid}-events`}>
           <div aria-label="月曆" className="mb-3">
             <div className="flex items-center justify-between gap-2">
@@ -211,13 +252,13 @@ export default function OrganizerWorkspace({ onBack }) {
               {Array.from({length:month.getDay()},(_,i)=><span key={`blank-${i}`} aria-hidden="true" />)}
               {dates.map((date,i)=>{
                 const total=ordered.filter(e=>e.day===date).length;
-                return <button key={date} type="button" aria-label={`${date}，${total} 個行程`} aria-pressed={dayFilter===date} onClick={()=>setDayFilter(date)} className="min-h-11 rounded-lg text-xs hover:bg-gold-muted focus-visible:outline focus-visible:outline-gold aria-pressed:bg-gold-muted aria-pressed:font-semibold">{i+1}{total>0&&<span className="block leading-none text-gold" aria-hidden="true">•</span>}</button>;
+                return <button key={date} type="button" aria-label={`${date}，${total} 個行程`} aria-pressed={dayFilter===date} onClick={()=>filterDay(date)} className="min-h-11 rounded-lg text-xs hover:bg-gold-muted focus-visible:outline focus-visible:outline-gold aria-pressed:bg-gold-muted aria-pressed:font-semibold">{i+1}{total>0&&<span className="block leading-none text-gold" aria-hidden="true">•</span>}</button>;
               })}
             </div>
           </div>
-          <h2 id={`${uid}-events`} className="font-semibold">行程列表</h2>
-          <label className="mt-2 block text-sm">依日期篩選<input type="date" className={input} value={dayFilter} onChange={e => setDayFilter(e.target.value)} /></label>
-          {dayFilter && <button className={button + ' mt-2'} type="button" onClick={() => setDayFilter('')}>查看所有日期</button>}
+          <h2 id={`${uid}-events`} ref={listHeading} tabIndex={-1} className="font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold">行程列表</h2>
+          <label className="mt-2 block text-sm">依日期篩選<input type="date" className={input} value={dayFilter} onChange={e => filterDay(e.target.value)} /></label>
+          {dayFilter && <button className={button + ' mt-2'} type="button" onClick={() => filterDay('')}>查看所有日期</button>}
           {events.length ? <ul className="mt-2 divide-y divide-zinc-200 dark:divide-zinc-700">{events.map(item => <li key={item.id} className="py-3">
             <h3 className="break-words font-medium">{item.title}</h3>
             <p className={muted}>{item.day} {item.time}・{REMINDERS.find(reminder => reminder.id === item.reminder).label}</p>
