@@ -1,6 +1,7 @@
-import React, { useEffect, useId, useRef, useState } from 'react';
+import React, { lazy, Suspense, useEffect, useId, useRef, useState } from 'react';
 import { BYTE_LIMIT, byteLength, createQr, drawQr, imageGeometry, imageSvg } from './qrTools.mjs';
 
+const QrReadPanel=lazy(()=>import('./QrReadPanel'));
 const field = 'mt-1 w-full min-w-0 rounded-lg border border-zinc-300 bg-transparent px-3 py-2 text-base focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold dark:border-zinc-700';
 const pane = 'min-w-0 rounded-xl border border-zinc-200 bg-white p-4 dark:border-zinc-700 dark:bg-obsidian-surface sm:p-5';
 const muted = 'text-sm text-slateink dark:text-zinc-400';
@@ -23,6 +24,7 @@ function download(blob, extension) {
 
 export default function QrWorkspace({ onBack }) {
   const id = useId();
+  const [mode,setMode]=useState('write');
   const [text, setText] = useState('');
   const [result, setResult] = useState(null);
   const [error, setError] = useState('');
@@ -97,10 +99,16 @@ export default function QrWorkspace({ onBack }) {
 
   return <section aria-labelledby={`${id}-heading`} className="mx-auto max-w-5xl space-y-5 px-4 py-6 sm:px-6">
     <header className="flex flex-wrap items-start justify-between gap-3 border-b border-zinc-200 pb-4 dark:border-zinc-800">
-      <div><h1 id={`${id}-heading`} className="text-xl font-bold">QR Code 產生器</h1>
-        <p className={`${muted} mt-1`}>把文字或網址轉成 QR Code。不會開啟網址，也不會上傳內容。</p></div>
+      <div><h1 id={`${id}-heading`} className="text-xl font-bold">{mode==='read'?'QR Code 讀取器':'QR Code 產生器'}</h1>
+        <p className={`${muted} mt-1`}>{mode==='read'?'從圖片查看 QR Code 的內容。':'把文字或網址轉成 QR Code。不會開啟網址，也不會上傳內容。'}</p></div>
       {typeof onBack === 'function' && <button type="button" onClick={onBack} className={button}>返回</button>}
     </header>
+    <div role="group" aria-label="QR Code 工具" className="flex flex-wrap gap-2">
+      <button type="button" className={mode==='write'?primary:button} aria-pressed={mode==='write'} onClick={()=>setMode('write')}>產生</button>
+      <button type="button" className={mode==='read'?primary:button} aria-pressed={mode==='read'} onClick={()=>setMode('read')}>讀取圖片</button>
+    </div>
+    {mode==='read'?<Suspense fallback={<p role="status" className={muted}>載入讀取工具…</p>}><QrReadPanel/></Suspense>:<>
+
     <div className="grid gap-4 md:grid-cols-2">
       <form className={`${pane} space-y-3`} onSubmit={submit}>
         <label htmlFor={`${id}-text`} className="block text-sm font-semibold">文字或網址</label>
@@ -129,5 +137,6 @@ export default function QrWorkspace({ onBack }) {
     </div>
     {error && <p role="alert" className="text-sm text-red-700 dark:text-red-300">{error}</p>}
     <p role="status" className={muted}>{message}</p>
+    </>}
   </section>;
 }
