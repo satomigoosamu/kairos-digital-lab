@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ArrowDown, ArrowLeft, ArrowUp, Download } from 'lucide-react';
 import PdfPagePreview from './PdfPagePreview';
-import { PDF_PAGE_LIMITS, PdfPagesError, validatePdfBatch } from './pdfPages.mjs';
+import { PDF_PAGE_LIMITS, PdfPagesError, parsePdfRanges, parseRotationSelection, validatePdfBatch } from './pdfPages.mjs';
 
 const secondary = 'inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-zinc-300 px-3 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-gold disabled:opacity-40 dark:border-zinc-700';
 const primary = 'inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg bg-charcoal px-4 text-sm font-semibold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-gold disabled:opacity-40 dark:bg-gold dark:text-charcoal';
@@ -24,6 +24,7 @@ export default function PdfPagesWorkspace({ onBack }) {
   const [busy, setBusy] = useState(false);
   const [previewOpen,setPreviewOpen] = useState(false);
   const [error, setError] = useState('');
+  const [selectionMessage, setSelectionMessage] = useState('');
 
   useEffect(() => {
     title.current?.focus();
@@ -38,7 +39,34 @@ export default function PdfPagesWorkspace({ onBack }) {
     active.current = null;
     setResult(null);
     setError('');
+    setSelectionMessage('');
     setBusy(false);
+  }
+
+  function addPreviewPage(page, count) {
+    if (!needsRanges) return;
+    try {
+      if (ranges.trim()) {
+        const indexes = mode === 'rotate'
+          ? parseRotationSelection({ allPages: false, ranges, rotation }, count)
+          : new Set(parsePdfRanges(ranges, count));
+        if (indexes.has(page - 1)) {
+          setSelectionMessage(`第 ${page} 頁已在清單中。`);
+          return;
+        }
+      }
+      const next = ranges.trim() ? `${ranges.trimEnd()}, ${page}` : String(page);
+      if (next.length > 800) {
+        setSelectionMessage('頁碼清單已達長度上限，請縮短後再加入。');
+        return;
+      }
+      clearResult();
+      setRanges(next);
+      setSelectionMessage(`已加入第 ${page} 頁。`);
+    } catch (error) {
+      if (!(error instanceof PdfPagesError)) throw error;
+      setSelectionMessage(`先修正頁碼：${error.message}`);
+    }
   }
 
   function changeMode(value) {
@@ -140,8 +168,9 @@ export default function PdfPagesWorkspace({ onBack }) {
       </ol>}
       {mode !== 'merge' && entries.length === 1 && <>
         <button type="button" className={secondary} aria-expanded={previewOpen}
-          onClick={()=>setPreviewOpen(value=>!value)}>{previewOpen?'收起原檔預覽':'預覽原檔'}</button>
-        {previewOpen&&<PdfPagePreview file={entries[0].file}/>}
+          onClick={()=>{setSelectionMessage('');setPreviewOpen(value=>!value);}}>{previewOpen?'收起原檔預覽':'預覽原檔'}</button>
+        {previewOpen&&<PdfPagePreview file={entries[0].file} buttonClass={secondary}
+          onAddPage={needsRanges?addPreviewPage:undefined} selectionMessage={selectionMessage}/>}
       </>}
       {mode === 'rotate' && <fieldset className="space-y-2">
         <legend className="text-sm font-semibold">旋轉範圍</legend>

@@ -4,7 +4,7 @@ import { PdfRasterError } from '../pdfImage/pdfRasterLimits.mjs';
 
 const muted='text-sm text-slateink dark:text-zinc-400';
 
-export default function PdfPagePreview({file}) {
+export default function PdfPagePreview({file,onAddPage,selectionMessage,buttonClass}) {
   const [source,setSource]=useState(null),[page,setPage]=useState(1);
   const [image,setImage]=useState(null),[error,setError]=useState('');
   const [rendering,setRendering]=useState(false);
@@ -60,7 +60,10 @@ export default function PdfPagePreview({file}) {
         <ChevronDown size={16} className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2" aria-hidden="true"/>
       </span>
       <span className={muted}>共 {source.pdf.numPages} 頁</span>
+      {onAddPage&&<button type="button" className={buttonClass} disabled={image?.page!==page}
+        aria-controls="kdl-pdf-page-ranges" onClick={()=>onAddPage(page,source.pdf.numPages)}>加入第 {page} 頁</button>}
     </div>}
+    {onAddPage&&<div role="status" className={muted}>{selectionMessage}</div>}
     {!error&&(!source||rendering)&&<p role="status" className={muted}>載入預覽…</p>}
     {error&&<p role="alert" className="text-sm text-red-700 dark:text-red-300">{error}</p>}
     {image?.page===page&&<img src={image.url} alt={`原檔第 ${page} 頁預覽`}

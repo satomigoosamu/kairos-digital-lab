@@ -51,6 +51,29 @@ try{
   await thirdPreview.waitFor();
   const size=await thirdPreview.evaluate(async img=>{await img.decode();return [img.naturalWidth,img.naturalHeight];});
   assert.deepEqual(size,[640,560]);
+  const add=n=>btn(`加入第 ${n} 頁`);
+  await range.fill('３');
+  await add(3).focus();
+  await p.keyboard.press('Enter');
+  await p.getByRole('status').filter({hasText:'第 3 頁已在清單中。'}).waitFor();
+  assert.equal(await range.inputValue(),'３');
+  assert.equal(await add(3).evaluate(el=>el===document.activeElement),true);
+  await range.fill('3-');
+  await add(3).click();
+  await p.getByRole('status').filter({hasText:'先修正頁碼'}).waitFor();
+  assert.equal(await range.inputValue(),'3-');
+  await range.fill('');
+  await add(3).click();
+  await p.getByRole('status').filter({hasText:'已加入第 3 頁。'}).waitFor();
+  assert.equal(await range.inputValue(),'3');
+  await previewPage.selectOption('2');
+  await p.getByRole('img',{name:'原檔第 2 頁預覽',exact:true}).waitFor();
+  await add(2).click();
+  assert.equal(await range.inputValue(),'3, 2');
+  await radio('全部頁面').check();
+  assert.equal(await add(2).count(),0);
+  await radio('指定頁面').check();
+  assert.equal(await range.inputValue(),'3, 2');
   if(process.env.KDL_PREVIEW_EVIDENCE)await p.screenshot({path:process.env.KDL_PREVIEW_EVIDENCE,fullPage:true});
   await btn('收起原檔預覽').click();
   assert.equal(await thirdPreview.count(),0);
@@ -102,13 +125,27 @@ try{
   await file.setInputFiles(scan);
   await btn('預覽原檔').click();
   await firstPreview.waitFor();
+  await range.fill('2-3');
+  await previewPage.selectOption('3');
+  await p.getByRole('img',{name:'原檔第 3 頁預覽',exact:true}).waitFor();
+  await add(3).click();
+  assert.equal(await range.inputValue(),'2-3');
+  await previewPage.selectOption('1');
+  await firstPreview.waitFor();
+  await add(1).click();
+  assert.equal(await range.inputValue(),'2-3, 1');
+  await btn('擷取').click();
+  const [d]=await Promise.all([p.waitForEvent('download'),btn('下載 PDF').click()]);
+  assert.equal(d.suggestedFilename(),'pages.pdf');
+  const extracted=await PDFDocument.load(await readFile(await d.path()));
+  assert.deepEqual(extracted.getPages().map(pg=>pg.getWidth()),[240,280,200]);
   await btn('合併 PDF').click();
   assert.equal(await firstPreview.count(),0);
   assert.equal(await btn('預覽原檔').count(),0);
 
   assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   assert.deepEqual(errors,[]); assert.deepEqual(outbound,[]);
-  console.log(`PASS PDF rotate ${wk?'WebKit':'Chromium'} ${width}px: full-width range, right/left/180°, original page preview, order/dimensions, malformed range and encrypted refusal, no stale or upload`);
+  console.log(`PASS PDF rotate ${wk?'WebKit':'Chromium'} ${width}px: full-width range, right/left/180°, preview selection, manual ranges, output order/dimensions, malformed range and encrypted refusal, no stale or upload`);
   await p.close();
  }
 }finally{await browser.close();}
