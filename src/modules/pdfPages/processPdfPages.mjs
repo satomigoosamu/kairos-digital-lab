@@ -1,6 +1,7 @@
 import { degrees, EncryptedPDFError, PDFDocument, StandardFonts } from 'pdf-lib';
 import { PDF_PAGE_LIMITS, PdfPagesError, pagesAfterDeletion, parsePdfRanges, parseRotationSelection, rotateAngle, validatePageCount, validatePdfBatch } from './pdfPages.mjs';
 import {drawPageNumber,numberingStart} from './pageNumbers.mjs';
+import {reorderIndices} from './pageOrder.mjs';
 
 // Carry only known page rendering fields. Explicitly drop annotations (including links and
 // widgets), page additional actions, transitions, article-bead chains and private page data.
@@ -14,7 +15,7 @@ function stripNonRenderingKeys(page) {
   }
 }
 
-export async function processPdfPages(files, { mode, ranges, rotation, allPages, startNumber, signal }) {
+export async function processPdfPages(files, { mode, ranges, rotation, allPages, startNumber, pageOrder, signal }) {
   validatePdfBatch(files, mode);
   const parsed = [];
   let totalPages = 0;
@@ -49,7 +50,8 @@ export async function processPdfPages(files, { mode, ranges, rotation, allPages,
   for (const pdf of parsed) {
     const toRotate = mode === 'rotate' ? parseRotationSelection({ allPages, ranges, rotation }, pdf.getPageCount()) : null;
     const indexes = mode === 'extract' ? parsePdfRanges(ranges, pdf.getPageCount())
-      : mode === 'delete' ? pagesAfterDeletion(ranges, pdf.getPageCount()) : pdf.getPageIndices();
+      : mode === 'delete' ? pagesAfterDeletion(ranges, pdf.getPageCount())
+      : mode === 'reorder' ? reorderIndices(pageOrder,pdf.getPageCount()) : pdf.getPageIndices();
     if (mode === 'delete') removedCount += pdf.getPageCount() - indexes.length;
     for (const index of indexes) stripNonRenderingKeys(pdf.getPage(index));
     // One copy pass per source preserves cross-page shared graphic resources.
