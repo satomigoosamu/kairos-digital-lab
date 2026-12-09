@@ -25,7 +25,7 @@ function ReminderSelect({ label, value, onChange }) {
 const dateInput = input+' organizer-native-date';
 const cleanup = (value) => value.trim();
 const emptyNote = () => ({ title: '', body: '' });
-const emptyEvent = (reminder='none') => ({ title: '', day: localDateKey(), time: '09:00', reminder, detail: '' });
+const emptyEvent = (reminder='none', day=localDateKey()) => ({ title: '', day, time: '09:00', reminder, detail: '' });
 const defaultKey = 'kdl.organizer.defaultReminder.v1';
 const storage = () => { try { return window.localStorage; } catch { return null; } };
 
@@ -51,6 +51,7 @@ export default function OrganizerWorkspace({ onBack }) {
   });
   const [event,setEvent] = useState(()=>emptyEvent(defaultReminder));
   const [eventEditorOpen,setEventEditorOpen] = useState(false);
+  const [eventDraftChanged,setEventDraftChanged] = useState(false);
   const focusEventEditor = useRef(false);
   const [today,setToday] = useState(() => localDateKey());
   const [month,setMonth] = useState(()=>{const now=new Date();return new Date(now.getFullYear(),now.getMonth(),1);});
@@ -86,7 +87,19 @@ export default function OrganizerWorkspace({ onBack }) {
     titleInput.current?.focus();
   }, [mode, noteEditorOpen]);
 
-  function openEventEditor() {
+  function newEventDay() {
+    return localEventDate(dayFilter, '12:00') ? dayFilter : localDateKey();
+  }
+  function changeEvent(patch) {
+    setEventDraftChanged(true);
+    setEvent(current => ({ ...current, ...patch }));
+  }
+  function resetEvent(day = newEventDay()) {
+    setEventDraftChanged(false);
+    setEvent(emptyEvent(defaultReminder, day));
+  }
+  function openEventEditor(useSelectedDay = false) {
+    if (useSelectedDay && !event.id && !eventDraftChanged) resetEvent();
     if (eventEditorOpen) titleInput.current?.focus();
     else {
       focusEventEditor.current = true;
@@ -169,8 +182,8 @@ export default function OrganizerWorkspace({ onBack }) {
     if (!event.id && data.events.length >= LIMITS.events) { setMessage('行程已達上限，請先刪除不需要的行程。'); return; }
     if (persist(current => ({ ...current, events: current.events.some(n => n.id === item.id)
       ? current.events.map(n => n.id === item.id ? item : n) : [item, ...current.events] }), '行程已儲存。')) {
-      setEvent(emptyEvent(defaultReminder));
-      if (dayFilter && dayFilter !== item.day) setDayFilter(item.day);
+      resetEvent(item.day);
+      if (dayFilter && dayFilter !== item.day) filterDay(item.day);
     }
   }
 
@@ -180,6 +193,7 @@ export default function OrganizerWorkspace({ onBack }) {
       setNote({ ...item });
       openNoteEditor();
     } else {
+      setEventDraftChanged(false);
       setEvent({ ...item });
       openEventEditor();
     }
@@ -187,7 +201,11 @@ export default function OrganizerWorkspace({ onBack }) {
 
   function filterDay(day) {
     setConfirm(null);
-    setDayFilter(day);
+    const date = localEventDate(day, '12:00');
+    setDayFilter(date ? day : '');
+    if (date) setMonth(current =>
+      current.getFullYear() === date.getFullYear() && current.getMonth() === date.getMonth()
+        ? current : new Date(date.getFullYear(), date.getMonth(), 1));
   }
 
   function goToToday() {
@@ -208,7 +226,7 @@ export default function OrganizerWorkspace({ onBack }) {
     if (persist(current => ({ ...current, [kind]: current[kind].filter(entry => entry.id !== item.id) }),
       kind === 'notes' ? '記事已刪除。' : '行程已刪除。')) {
       if (kind === 'notes' && item.id === note.id) setNote(emptyNote());
-      if (kind === 'events' && item.id === event.id) setEvent(emptyEvent(defaultReminder));
+      if (kind === 'events' && item.id === event.id) resetEvent();
       setAlerts(previous => previous.filter(entry => entry.id !== item.id));
       returnFocus.current = { trigger: null };
       setConfirm(null);
@@ -327,8 +345,8 @@ export default function OrganizerWorkspace({ onBack }) {
           <header className="flex flex-wrap items-center justify-between gap-2">
             <h2 id={`${uid}-events`} ref={listHeading} tabIndex={-1} className="font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold">行程列表</h2>
             {!blocked && <button type="button" aria-controls={`${uid}-event-editor`} aria-expanded={eventEditorOpen} className={eventEditorOpen ? button : primary}
-              onClick={() => { if (eventEditorOpen) setEventEditorOpen(false); else openEventEditor(); }}>
-              {eventEditorOpen ? '收起表單' : event.id ? '繼續編輯' : event.title || event.detail ? '繼續草稿' : '新增行程'}
+              onClick={() => { if (eventEditorOpen) setEventEditorOpen(false); else openEventEditor(true); }}>
+              {eventEditorOpen ? '收起表單' : event.id ? '繼續編輯' : eventDraftChanged ? '繼續草稿' : '新增行程'}
             </button>}
           </header>
           {dayFilter === today && events.length > 0 && <p role="status" className={muted+' mt-2'}>今天有 {events.length} 個行程</p>}
@@ -339,19 +357,19 @@ export default function OrganizerWorkspace({ onBack }) {
             {actions('events', item)}
           </li>)}</ul> : <p className={muted + ' mt-2'}>{dayFilter === today ? '今天沒有行程。' : dayFilter ? '這天沒有行程。' : '還沒有行程。'}</p>}
           <div className="border-t border-zinc-200 pt-2 dark:border-zinc-700">
-          <label className="mt-2 block text-sm">依日期篩選<input type="date" className={dateInput} value={dayFilter} onChange={e => filterDay(e.target.value)} /></label>
+          <label className="mt-2 block text-sm">依日期篩選<input type="date" className={dateInput} min="1900-01-01" max="9999-12-31" value={dayFilter} onChange={e => filterDay(e.target.value)} /></label>
           {dayFilter && <button className={button + ' mt-2'} type="button" onClick={() => filterDay('')}>查看所有日期</button>}
           </div>
         </section>
         {!blocked && <div className="min-w-0 space-y-3 md:col-span-2">
           <form id={`${uid}-event-editor`} hidden={!eventEditorOpen} className={pane + ' space-y-3'} onSubmit={submitEvent}>
             <h2 className="font-semibold">{event.id ? '編輯行程' : '新增行程'}</h2>
-            <label className="block text-sm">行程名稱<input ref={titleInput} className={input} required maxLength={LIMITS.title} value={event.title} onChange={e => setEvent({ ...event, title: e.target.value })} /></label>
-            <label className="block text-sm">日期<input type="date" className={dateInput} min="1900-01-01" max="9999-12-31" required value={event.day} onChange={e => setEvent({ ...event, day: e.target.value })} /></label>
-            <label className="block text-sm">時間<input type="time" className={dateInput} required value={event.time} onChange={e => setEvent({ ...event, time: e.target.value })} /></label>
-            <ReminderSelect label="提醒" value={event.reminder} onChange={e => setEvent({ ...event, reminder: e.target.value })} />
-            <label className="block text-sm">備註<textarea className={input} rows={2} maxLength={LIMITS.detail} value={event.detail} onChange={e => setEvent({ ...event, detail: e.target.value })} /></label>
-            <div className="flex flex-wrap gap-2"><button className={primary}>儲存行程</button>{event.id && <button className={button} type="button" onClick={() => setEvent(emptyEvent(defaultReminder))}>取消編輯</button>}</div>
+            <label className="block text-sm">行程名稱<input ref={titleInput} className={input} required maxLength={LIMITS.title} value={event.title} onChange={e => changeEvent({ title: e.target.value })} /></label>
+            <label className="block text-sm">日期<input type="date" className={dateInput} min="1900-01-01" max="9999-12-31" required value={event.day} onChange={e => changeEvent({ day: e.target.value })} /></label>
+            <label className="block text-sm">時間<input type="time" className={dateInput} required value={event.time} onChange={e => changeEvent({ time: e.target.value })} /></label>
+            <ReminderSelect label="提醒" value={event.reminder} onChange={e => changeEvent({ reminder: e.target.value })} />
+            <label className="block text-sm">備註<textarea className={input} rows={2} maxLength={LIMITS.detail} value={event.detail} onChange={e => changeEvent({ detail: e.target.value })} /></label>
+            <div className="flex flex-wrap gap-2"><button className={primary}>儲存行程</button>{event.id && <button className={button} type="button" onClick={() => resetEvent()}>取消編輯</button>}</div>
           </form>
           <details className={pane}>
             <summary className="min-h-11 cursor-pointer rounded-md py-3 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold">預設提醒設定</summary>
