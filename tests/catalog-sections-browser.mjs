@@ -27,7 +27,7 @@ try{
   await head('模組中心').waitFor();
   assert.equal(await tools.count(),0,'initial catalog does not show a flat tool list');
   const nav=p.getByRole('navigation',{name:'模組分類',exact:true});
-  const sections=[['行政作業',9,'開啟PDF 轉圖片'],['學習與考試',2,'開啟題庫練習室'],['商業工具',5,'開啟QR Code 產生器'],['工程技術',3,'開啟基礎計算機'],['AI 生產力',1,'開啟題庫指令'],['通用效率',1,'開啟番茄鐘']];
+  const sections=[['行政作業',9,'開啟PDF 轉圖片'],['學習與考試',2,'開啟題庫練習室'],['商業工具',5,'開啟QR Code 產生器'],['工程技術',3,'開啟基礎計算機'],['AI 生產力',1,'開啟題庫指令'],['通用效率',1,'開啟番茄鐘'],['命理與占卜',1,'開啟免費塔羅']];
   assert.equal(await nav.getByRole('button').count(),sections.length);
   if(process.env.KDL_CATEGORY_SHOT&&width===390)await p.screenshot({path:process.env.KDL_CATEGORY_SHOT,scale:'css',fullPage:true});
   for(const [name,count,example] of sections){
@@ -65,7 +65,7 @@ try{
   assert.equal(await tools.count(),0);
   assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   assert.deepEqual(outside,[]);assert.deepEqual(errors,[]);
-  console.log(`PASS catalog sections ${wk?'WebKit':'Chromium'} ${width}: six entry pages, all 21 tools, scoped/global search, PDF direct mode and focus`);
+  console.log(`PASS catalog sections ${wk?'WebKit':'Chromium'} ${width}: seven categories, all 22 tools, scoped/global search, PDF direct mode and focus`);
   await p.close();
  }
 }finally{await b.close();}

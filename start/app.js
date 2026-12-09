@@ -12,6 +12,7 @@ const icons={
  business:'<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V4h8v3M3 13h18M10 13v2h4v-2"/>',
  engineering:'<path d="m3 15 12-12 6 6L9 21zM13 5l3 3M9 9l3 3m-7 1 3 3"/>',
  ai:'<path d="m12 2 1.4 5.6L19 9l-5.6 1.4L12 16l-1.4-5.6L5 9l5.6-1.4L12 2zM20 14v6m-3-3h6M5 15v6m-3-3h6"/>',
+ fortune:'<path d="m12 2 2.2 6.8L21 11l-6.8 2.2L12 20l-2.2-6.8L3 11l6.8-2.2L12 2zM20 16v6m-3-3h6"/>',
  productivity:'<circle cx="12" cy="13" r="8"/><path d="M10 2h4M12 9v5l3 2"/>',
 };
 const byId=id=>document.getElementById(id);

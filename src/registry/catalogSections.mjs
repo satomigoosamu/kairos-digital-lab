@@ -6,6 +6,7 @@ export const CATALOG_SECTIONS = Object.freeze([
   ['engineering','工程技術','單位換算、基礎計算',['engineering']],
   ['ai','AI 生產力','題庫整理指令',['ai-productivity']],
   ['productivity','通用效率','番茄鐘與專注計時',['productivity']],
+  ['fortune','命理與占卜','塔羅抽牌',['fortune']],
 ].map(([id,label,description,categoryIds])=>Object.freeze({id,label,description,categoryIds:Object.freeze(categoryIds)})));
 
 export function catalogSectionFor(categoryId) {

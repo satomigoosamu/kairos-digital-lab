@@ -1,8 +1,9 @@
 import React from 'react';
-import { Archive, Calculator, CalendarDays, CopyMinus, FileDiff, FileImage, Files, ImageDown, Landmark, ListChecks, NotebookPen, QrCode, Radio, ReceiptText, Ruler, ScanLine, Scale, Sheet, SlidersHorizontal, Tags, Timer } from 'lucide-react';
+import { Archive, Calculator, CalendarDays, CopyMinus, FileDiff, FileImage, Files, ImageDown, Landmark, ListChecks, NotebookPen, QrCode, Radio, ReceiptText, Ruler, ScanLine, Scale, Sheet, SlidersHorizontal, Sparkles, Tags, Timer } from 'lucide-react';
 import { MODULE_DETAILS } from '../registry/moduleCatalog';
 
 const presentation = new Map([
+  ['tarot', [Sparkles]],
   ['qr-maker', [QrCode, '文字或網址轉 QR Code。']],
   ['pdf-pages', [CopyMinus]],
   ['pdf-compress', [Archive, '縮小掃描版 PDF。']],

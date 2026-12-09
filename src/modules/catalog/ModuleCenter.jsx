@@ -1,5 +1,5 @@
 import React, { useEffect, useLayoutEffect, useId, useRef, useState } from 'react';
-import { ArrowLeft, BriefcaseBusiness, ChevronRight, FolderOpen, GraduationCap, Lightbulb, Ruler, Timer } from 'lucide-react';
+import { ArrowLeft, BriefcaseBusiness, ChevronRight, FolderOpen, GraduationCap, Lightbulb, Ruler, Sparkles, Timer } from 'lucide-react';
 import { CATALOG_MODULES, searchModules } from '../../registry/moduleCatalog';
 import { CATALOG_SECTIONS, catalogSectionFor } from '../../registry/catalogSections.mjs';
 import { pdfModeForSearch } from '../pdfPages/pdfPageModes.mjs';
@@ -7,7 +7,7 @@ import ModuleIcon, { moduleDescription } from '../ModuleIcon';
 
 const control = 'min-h-11 rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold dark:border-zinc-700 dark:bg-obsidian-surface';
 const muted = 'text-sm text-slateink dark:text-zinc-400';
-const sectionIcons = { office:FolderOpen, learning:GraduationCap, business:BriefcaseBusiness, engineering:Ruler, ai:Lightbulb, productivity:Timer };
+const sectionIcons = { office:FolderOpen, learning:GraduationCap, business:BriefcaseBusiness, engineering:Ruler, ai:Lightbulb, productivity:Timer, fortune:Sparkles };
 
 export default function ModuleCenter({ onOpenModule, resume }) {
   const uid = useId();

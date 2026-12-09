@@ -15,6 +15,7 @@ const components = Object.freeze({
   'ai-question-bank': AiToolsWorkspace,
   'g17-focus': FocusTimer, 'help-center': HelpCenterWorkspace,
   'text-lab': lazy(() => import('../modules/text/TextWorkspace')),
+  tarot: lazy(() => import('../modules/tarot/TarotWorkspace')),
   organizer: lazy(() => import('../modules/organizer/OrganizerWorkspace')),
   'document-tools': lazy(() => import('../modules/documentTools/DocumentToolsWorkspace')),
   'business-interest': lazy(() => import('../modules/business/InterestWorkspace')),

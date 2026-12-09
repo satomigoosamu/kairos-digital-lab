@@ -47,6 +47,7 @@ const StudyWorkspace = getModuleComponent('study');
 const MorseWorkspace = getModuleComponent('morse-lab');
 const FocusTimer = getModuleComponent('g17-focus');
 const CATALOG_TOOLS = Object.freeze({
+  tarot: getModuleComponent('tarot'),
   text: getModuleComponent('text-lab'), organizer: getModuleComponent('organizer'),
   documents: getModuleComponent('document-tools'), business: getModuleComponent('business-interest'),
   'business-fee': getModuleComponent('business-fee'),

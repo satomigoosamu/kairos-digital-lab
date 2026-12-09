@@ -1,0 +1,52 @@
+.kdl-tarot-table {
+  color: #f2e9d9;
+  border: 1px solid #5b493a;
+  border-radius: 1rem;
+  background: #292321;
+  padding: clamp(.75rem, 3.5vw, 1.75rem);
+}
+.kdl-tarot-top, .kdl-tarot-bottom {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .45rem 1rem;
+  justify-content: space-between;
+  align-items: center;
+}
+.kdl-tarot-bottom { margin-top: .85rem; }
+.kdl-tarot-bottom p, .kdl-tarot-progress { color: #dfcdb7; font-size: .875rem; }
+.kdl-tarot-switch { display: inline-flex; gap: .25rem; padding: .25rem; border: 1px solid #796552; border-radius: .75rem; }
+.kdl-tarot-switch [aria-pressed="true"] { color: #2a231d; background: #e9d1a8; }
+.kdl-tarot-reset { border: 1px solid #8c755f; }
+.kdl-tarot-invite { margin: 1.15rem 0 .8rem; text-align: center; }
+.kdl-tarot-hand {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: clamp(.28rem, 1.6vw, .95rem);
+  max-inline-size: 38rem;
+  min-block-size: 4.5rem;
+  margin-inline: auto;
+}
+.kdl-tarot-card {
+  position: relative;
+  display: grid;
+  place-items: stretch;
+  min-block-size: 4.5rem;
+  aspect-ratio: .65;
+  font-size: clamp(.68rem, 2.4vw, .98rem);
+  border: 1px solid #9b8061;
+  border-radius: .45rem;
+  padding: .19rem;
+  color: #efd4a6;
+  background-color: #43342f;
+  box-shadow: 0 4px 7px #1a13116b;
+}
+.kdl-tarot-card:not([aria-disabled="true"]):hover { background-color: #5a4338; }
+.kdl-tarot-card[aria-disabled="true"] { cursor: default; }
+.kdl-tarot-card[data-revealed="true"] { color: #38291e; background: #ede0c6; }
+.kdl-tarot-card:focus-visible { outline: 2px solid #fce4a8; outline-offset: 2px; }
+.kdl-tarot-frame { display: grid; justify-items: center; align-content: space-around; min-width: 0; border: 1px solid currentColor; border-radius: .27rem; text-align: center; }
+.kdl-tarot-frame svg { width: clamp(.9rem, 4.2vw, 2.35rem); height: auto; }
+.kdl-tarot-card-number { font-family: ui-monospace, monospace; }
+.kdl-tarot-card-name { font-weight: 700; line-height: 1.15; }
+@media (prefers-reduced-motion: no-preference) { .kdl-tarot-card[data-revealed="true"] .kdl-tarot-frame { animation: kdl-tarot-reveal 160ms ease-out; } }
+@keyframes kdl-tarot-reveal { from { opacity: .45; transform: scale(.94); } to { opacity: 1; transform: scale(1); } }

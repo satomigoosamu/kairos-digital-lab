@@ -7,6 +7,7 @@ export const CATEGORIES = Object.freeze([
   ['learning', '學習與考試', 'Learning'],
   ['ai-productivity', 'AI 生產力', 'AI Productivity'],
   ['productivity', '通用效率', 'Productivity'],
+  ['fortune', '命理與占卜', 'Fortune and Divination'],
 ].map(([id, label, english]) => Object.freeze({ id, label, english })));
 
 export const NAVIGATION = Object.freeze([
@@ -34,6 +35,7 @@ export const MODULES = Object.freeze([
   define('g19-calculator', '基礎計算機', 'engineering', 'engineering', 'calculator', ['G19'], 'active-only', []),
   define('ai-question-bank', '題庫指令', 'ai-productivity', 'ai', 'question-bank', [], 'active-only', []),
   define('g17-focus', '番茄鐘', 'productivity', 'focus', null, ['G17'], 'keep-mounted', []),
+  define('tarot', '免費塔羅', 'fortune', 'catalog', 'tarot', ['KDL-TAROT-001'], 'active-only', []),
   define('text-lab', '文字整理與比對', 'documents', 'catalog', 'text', ['KDL-TEXT-001'], 'active-only', []),
   define('organizer', '記事本與日曆', 'administration', 'catalog', 'organizer', ['KDL-ORGANIZER-001'], 'active-only', [
     Object.freeze({ kind: 'localStorage', key: 'kdl.organizer.v1', version: 1, backup: false }),

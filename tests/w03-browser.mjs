@@ -15,7 +15,7 @@ try {
   const taskFilters=page.getByRole('group',{name:'按用途搜尋',exact:true});
   const openButtons=page.getByRole('button',{name:/^開啟/});
   await categories.waitFor();
-  assert.equal(await categories.getByRole('button').count(),6);
+  assert.equal(await categories.getByRole('button').count(),7);
   assert.equal(await openButtons.count(),0);
   await taskFilters.getByRole('button',{name:'算百分比',exact:true}).click();
   assert.equal(await search.inputValue(),'算百分比');
@@ -53,7 +53,7 @@ try {
   await page.getByRole('heading',{name:'找不到符合條件的工具',exact:true}).waitFor();
   assert.equal(await openButtons.count(),0);
   await button('返回所有分類').click();
-  assert.equal(await categories.getByRole('button').count(),6);
+  assert.equal(await categories.getByRole('button').count(),7);
   await search.fill('<script>');await page.getByRole('heading',{name:'找不到符合條件的工具',exact:true}).waitFor();
   await button('清除搜尋').click();
   await search.fill('timer');await button('開啟番茄鐘').click();
