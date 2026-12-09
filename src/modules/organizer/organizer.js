@@ -1,4 +1,5 @@
 export const STORAGE_KEY = 'kdl.organizer.v1';
+export const ORGANIZER_CHANGED_EVENT = 'kdl:organizer-changed';
 export const REMINDERS = Object.freeze([
   { id: 'none', label: '不提醒', minutes: null },
   { id: 'day', label: '1 天前', minutes: 1440 },

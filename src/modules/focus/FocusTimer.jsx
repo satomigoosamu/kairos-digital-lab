@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback, useId } from 'react';
+import { createPortal } from 'react-dom';
 import {
   TIMER_MODES,
   TIMER_STATUS,
@@ -58,6 +59,7 @@ export default function FocusTimer({
   onModeChange,
   className = '',
   compact = false,
+  quickReadout,
   onOpenFull,
 }) {
   const instanceId = useId();
@@ -359,11 +361,11 @@ export default function FocusTimer({
   if (compact) {
     const buttonText = isRunning ? '暫停' : timerState.status === TIMER_STATUS.PAUSED ? '繼續' : timerState.status === TIMER_STATUS.COMPLETED ? '設定' : '開始';
     const apply = isRunning ? handlePause : timerState.status === TIMER_STATUS.PAUSED ? handleResume : timerState.status === TIMER_STATUS.COMPLETED ? onOpenFull : handleStart;
-    return <section aria-label="番茄鐘快捷欄" className="flex flex-wrap items-center justify-between gap-1 border border-zinc-200 bg-white px-3 pt-1 pb-[max(0.25rem,env(safe-area-inset-bottom))] shadow-lg dark:border-zinc-700 dark:bg-obsidian-surface lg:flex-col lg:items-stretch lg:rounded-xl lg:p-2">
+    return <>{quickReadout && (isRunning || isPaused) && createPortal(<span aria-hidden="true" className="font-mono text-xs tabular-nums">{countdown.text}</span>,quickReadout)}<section aria-label="番茄鐘快捷欄" className="flex flex-wrap items-center justify-between gap-1 border border-zinc-200 bg-white px-3 pt-1 pb-[max(0.25rem,env(safe-area-inset-bottom))] shadow-lg dark:border-zinc-700 dark:bg-obsidian-surface lg:flex-col lg:items-stretch lg:rounded-xl lg:p-2">
       <button type="button" onClick={onOpenFull} className="min-h-11 rounded-lg px-2 text-xs font-semibold focus-visible:outline focus-visible:outline-gold">番茄鐘 · {activeMeta.shortLabel}</button>
       <span className="font-mono text-lg tabular-nums lg:text-center" aria-label={`剩餘 ${countdown.minutes} 分 ${countdown.seconds} 秒`}>{countdown.text}</span>
       <button type="button" onClick={apply} aria-label={`${buttonText}快捷番茄鐘`} className="min-h-11 rounded-lg border border-gold/70 px-3 text-xs font-semibold focus-visible:outline focus-visible:outline-gold">{buttonText}</button>
-    </section>;
+    </section></>;
   }
 
   return (

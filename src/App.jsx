@@ -12,6 +12,8 @@ import {
   Check,
   BookMarked,
   UploadCloud,
+  CalendarDays,
+  Timer,
 } from 'lucide-react';
 import {
   getAllProjects,
@@ -28,6 +30,8 @@ import FooterBar from './components/shared/FooterBar';
 import { KAIROS_CONFIG } from './config/links';
 import ToolSwitcher from './components/shared/ToolSwitcher';
 import Workbench from './modules/workbench/Workbench';
+import QuickCalendar, { useQuickCalendar } from './modules/quickRail/QuickCalendar';
+import { railButton, railPanel } from './modules/quickRail/styles.js';
 import ModuleCenter from './modules/catalog/ModuleCenter';
 import { getModule } from './registry/moduleRegistry';
 import { DOMAINS, toolsForDomain, getModuleComponent } from './registry/moduleComponents';
@@ -62,6 +66,26 @@ export default function App() {
   const [dockEnabled,setDockEnabled] = useState(() => { try { return localStorage.getItem(FOCUS_DOCK_KEY)==='true'; } catch { return false; } });
   const [dockWarning,setDockWarning] = useState('');
   const showDock=dockEnabled&&activeDomain!=='focus';
+  const [quickPanel,setQuickPanel] = useState(null);
+  const [quickTimerReadout,setQuickTimerReadout] = useState(null);
+  const [calendarRequest,setCalendarRequest] = useState(0);
+  const quickCalendarButton=useRef(null), quickTimerButton=useRef(null), quickCalendarPanel=useRef(null), quickTimerPanel=useRef(null);
+  const quickCalendar=useQuickCalendar();
+  useEffect(()=>{
+    if (quickPanel==='calendar') quickCalendarPanel.current?.focus();
+    else if (quickPanel==='timer') quickTimerPanel.current?.focus();
+  },[quickPanel]);
+  function closeQuickPanel() {
+    const trigger=quickPanel==='timer'?quickTimerButton.current:quickCalendarButton.current;
+    setQuickPanel(null);
+    trigger?.focus();
+  }
+  function closeQuickOnEscape(event) {
+    if (event.key==='Escape' && !event.defaultPrevented) {
+      event.preventDefault();
+      closeQuickPanel();
+    }
+  }
   const isArchive=activeDomain==='catalog'&&toolLaunch?.toolId==='inspection-archive';
   const CatalogTool = toolLaunch?.domain === 'catalog' && Object.hasOwn(CATALOG_TOOLS,toolLaunch.toolId) ? CATALOG_TOOLS[toolLaunch.toolId] : null;
   const isMorseActive = activeDomain === 'study' && toolLaunch?.toolId === 'morse';
@@ -116,6 +140,7 @@ export default function App() {
     setDarkMode(next.darkMode);
     document.documentElement.classList.toggle('dark',next.darkMode);
     setActiveDomain(next.activeDomain);
+    setQuickPanel(null);
     setToolLaunch(null);
     setCatalogReturn(null);
     setPreferenceWarning('');
@@ -129,6 +154,7 @@ export default function App() {
   };
 
   const handleSelectDomain = (domainId) => {
+    setQuickPanel(null);
     setToolLaunch(null);
     setCatalogReturn(null);
     setActiveDomain(domainId);
@@ -148,6 +174,16 @@ export default function App() {
     handleSelectDomain(module.legacyEntry.domain);
     setToolLaunch({ ...module.legacyEntry, pdfMode: id === 'pdf-pages' ? pdfMode : undefined, catalogReturn: resume });
   };
+
+  function openQuickCalendar() {
+    setQuickPanel(null);
+    if (activeDomain==='catalog' && toolLaunch?.toolId==='organizer') {
+      setCalendarRequest(value=>value+1);
+      return;
+    }
+    handleSelectDomain('catalog');
+    setToolLaunch({ ...getModule('organizer').legacyEntry, initialCalendar:true });
+  }
 
   const handleSelectTab = (id) => {
     setActiveTabId(id);
@@ -233,7 +269,7 @@ export default function App() {
   }, [activeProjectId, renamingId, isStudyWorkspace]);
 
   return (
-    <div className={`flex min-h-screen flex-col bg-paper text-charcoal transition-colors dark:bg-obsidian dark:text-zinc-100 ${showDock?'pb-[calc(4rem+env(safe-area-inset-bottom))] lg:pb-0':''}`}>
+    <div className={`flex min-h-screen flex-col bg-paper text-charcoal transition-colors dark:bg-obsidian dark:text-zinc-100 pb-[calc(4rem+env(safe-area-inset-bottom))] lg:pb-0`}>
       <header className="border-b border-zinc-200 bg-white dark:border-zinc-800 dark:bg-obsidian-surface">
         <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-1.5 px-4 py-1.5 sm:gap-3 sm:px-6 sm:py-3.5">
           <div className="flex items-center gap-3">
@@ -415,12 +451,28 @@ export default function App() {
       </header>
 
       {preferenceWarning && <p role="status" className="mx-auto w-full max-w-5xl px-4 py-3 text-sm text-slateink dark:text-zinc-300">{preferenceWarning}</p>}
-      <main className={`flex-1 ${showDock?'lg:pl-44':''}`}>
+      <nav aria-label="工作台快捷欄" className="fixed inset-x-0 bottom-0 z-20 flex items-center justify-center gap-2 border-t border-zinc-200 bg-white px-3 pt-1 pb-[max(0.25rem,env(safe-area-inset-bottom))] dark:border-zinc-700 dark:bg-obsidian-surface lg:inset-x-auto lg:bottom-auto lg:left-3 lg:top-24 lg:w-14 lg:flex-col lg:gap-1 lg:rounded-xl lg:border lg:p-1">
+        <button type="button" ref={quickCalendarButton} className={railButton+' relative'} aria-label="今日行程" aria-expanded={quickPanel==='calendar'} onClick={()=>setQuickPanel(current=>current==='calendar'?null:'calendar')}>
+          <CalendarDays size={20} aria-hidden="true" /><span className="lg:sr-only">日曆</span>
+          {quickCalendar.reminders.length>0&&<span className="inline-flex min-w-5 items-center justify-center rounded-full bg-gold px-1 text-xs text-charcoal" aria-label={`${quickCalendar.reminders.length} 則提醒`}>{quickCalendar.reminders.length}</span>}
+        </button>
+        {showDock&&<button type="button" ref={quickTimerButton} className={railButton} aria-label="快捷番茄鐘" aria-expanded={quickPanel==='timer'} onClick={()=>setQuickPanel(current=>current==='timer'?null:'timer')}>
+          <Timer size={20} aria-hidden="true" /><span className="lg:sr-only">番茄鐘</span><span ref={setQuickTimerReadout} />
+        </button>}
+      </nav>
+      {quickPanel==='calendar'&&<aside aria-label="今日行程與提醒" ref={quickCalendarPanel} tabIndex={-1} onKeyDown={closeQuickOnEscape} className={railPanel}>
+        <div className="mb-2 flex items-center justify-between gap-2">
+          <h2 className="font-semibold">今日行程</h2>
+          <button type="button" className="min-h-11 rounded-lg px-2 text-sm focus-visible:outline focus-visible:outline-gold" onClick={closeQuickPanel}>關閉快捷面板</button>
+        </div>
+        <QuickCalendar summary={quickCalendar} onOpenCalendar={openQuickCalendar} />
+      </aside>}
+      <main className="flex-1 lg:pl-20">
         {activeDomain === 'catalog' && ((CatalogTool||isArchive) ? (
           <Suspense fallback={<p role="status">載入工具…</p>}>
             {isArchive ? <ArchiveInspection onBack={() => handleOpenModule('organizer', undefined, toolLaunch?.catalogReturn)} /> : <>
               {toolLaunch?.toolId==='organizer' && hasInspectionDraft() && <div className="mx-auto max-w-3xl px-4 pt-4 sm:px-6"><button className="text-sm underline" type="button" onClick={()=>setToolLaunch(current=>({...current,toolId:'inspection-archive'}))}>開啟舊巡檢草稿</button></div>}
-              <CatalogTool initialMode={toolLaunch?.pdfMode} onBack={handleReturnToCatalog} />
+              <CatalogTool initialMode={toolLaunch?.pdfMode} initialCalendar={toolLaunch?.initialCalendar} calendarRequest={calendarRequest} onBack={handleReturnToCatalog} />
             </>}
           </Suspense>
         ) : <ModuleCenter onOpenModule={handleOpenModule} resume={catalogReturn} />)}
@@ -467,7 +519,10 @@ export default function App() {
         {activeDomain === 'ai' && (
           <ToolSwitcher label="AI 工具" tools={AI_TOOLS} initialId={toolLaunch?.domain === 'ai' ? toolLaunch.toolId : undefined} theme={darkMode ? 'dark' : 'light'} />
         )}
-        <div hidden={activeDomain !== 'focus' && !showDock} className={showDock?'fixed inset-x-0 bottom-0 z-20 lg:inset-x-auto lg:bottom-auto lg:left-3 lg:top-24 lg:w-40':'mx-auto max-w-3xl px-4 py-6 sm:px-6'}>
+        <div ref={quickTimerPanel} tabIndex={showDock && quickPanel==='timer'?-1:undefined} onKeyDown={showDock?closeQuickOnEscape:undefined}
+          hidden={activeDomain !== 'focus' && !(showDock && quickPanel==='timer')}
+          className={showDock?railPanel:'mx-auto max-w-3xl px-4 py-6 sm:px-6'}>
+          {showDock&&<button type="button" className="min-h-11 rounded-lg px-2 text-sm focus-visible:outline focus-visible:outline-gold" onClick={closeQuickPanel}>關閉快捷面板</button>}
           {activeDomain==='focus' && <div className="mx-auto mb-3 max-w-md"><button type="button" aria-pressed={dockEnabled} onClick={()=>{
               const next=!dockEnabled;setDockEnabled(next);
               try{localStorage.setItem(FOCUS_DOCK_KEY,String(next));setDockWarning('');}catch{setDockWarning('瀏覽器未儲存快捷欄設定，這頁仍可使用。');}
@@ -475,7 +530,7 @@ export default function App() {
             <p className="mt-1 text-xs text-slateink dark:text-zinc-400">開啟後：桌機左側、手機底部。切換頁面不會重啟計時。</p>
             {dockWarning && <p role="status" className="text-xs">{dockWarning}</p>}
           </div>}
-          <FocusTimer compact={showDock} onOpenFull={()=>handleSelectDomain('focus')} />
+          <FocusTimer compact={showDock} quickReadout={quickTimerReadout} onOpenFull={()=>handleSelectDomain('focus')} />
         </div>
         {isStudyWorkspace && (
           <section aria-label="題庫備份" className="border-t border-zinc-200 py-2 dark:border-zinc-800">

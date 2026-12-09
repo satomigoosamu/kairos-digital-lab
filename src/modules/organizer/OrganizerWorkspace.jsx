@@ -2,7 +2,7 @@ import React, { useEffect, useId, useLayoutEffect, useRef, useState } from 'reac
 import { ChevronDown } from 'lucide-react';
 import './organizer.css';
 import {
-  LIMITS, REMINDERS, eventOrder, exportCalendar, filterNotes, localDateKey, localEventDate, makeId,
+  LIMITS, REMINDERS, ORGANIZER_CHANGED_EVENT, eventOrder, exportCalendar, filterNotes, localDateKey, localEventDate, makeId,
   readOrganizer, reminderDue, saveOrganizer, validEvent, validNote,
 } from './organizer.js';
 
@@ -34,12 +34,22 @@ const emptyEvent = (reminder='none', day=localDateKey()) => ({ title: '', day, t
 const defaultKey = 'kdl.organizer.defaultReminder.v1';
 const storage = () => { try { return window.localStorage; } catch { return null; } };
 
-export default function OrganizerWorkspace({ onBack }) {
+export default function OrganizerWorkspace({ onBack, initialCalendar = false, calendarRequest = 0 }) {
   const uid = useId();
   const [initial] = useState(() => readOrganizer(storage()));
   const [data, setData] = useState(initial.data);
   const [blocked, setBlocked] = useState(initial.blocked);
-  const [mode, setMode] = useState('notes');
+  const [mode, setMode] = useState(initialCalendar ? 'calendar' : 'notes');
+  const quickCalendarTab = useRef(null);
+  const previousCalendarRequest = useRef(calendarRequest);
+  useEffect(() => { if (initialCalendar) quickCalendarTab.current?.focus(); }, [initialCalendar]);
+  useEffect(() => {
+    if (previousCalendarRequest.current === calendarRequest) return;
+    previousCalendarRequest.current = calendarRequest;
+    setMode('calendar');
+    setConfirm(null);
+    quickCalendarTab.current?.focus();
+  }, [calendarRequest]);
   const [note, setNote] = useState(emptyNote);
   const [noteEditorOpen, setNoteEditorOpen] = useState(() => !initial.data.notes.length);
   const focusNoteEditor = useRef(false);
@@ -180,6 +190,7 @@ export default function OrganizerWorkspace({ onBack }) {
       return false;
     }
     setData(next);
+    window.dispatchEvent(new Event(ORGANIZER_CHANGED_EVENT));
     setMessage(success);
     return true;
   }
@@ -312,7 +323,7 @@ export default function OrganizerWorkspace({ onBack }) {
       {typeof onBack === 'function' && <button type="button" className={button} onClick={onBack}>返回</button>}
     </header>
     <nav aria-label="記事與行程" className="flex flex-wrap gap-2">
-      {[['notes', '記事本'], ['calendar', '日曆']].map(([id, label]) => <button key={id} type="button" className={mode === id ? primary : button} aria-pressed={mode === id} onClick={() => { setMode(id); setMessage(''); setConfirm(null); }}>{label}</button>)}
+      {[['notes', '記事本'], ['calendar', '日曆']].map(([id, label]) => <button key={id} ref={id==='calendar'?quickCalendarTab:undefined} type="button" className={mode === id ? primary : button} aria-pressed={mode === id} onClick={() => { setMode(id); setMessage(''); setConfirm(null); }}>{label}</button>)}
     </nav>
     {blocked && <p role="alert">無法讀取記事與行程，沒有覆寫原本的內容。請確認瀏覽器的網站資料設定。</p>}
     <p role="status" className={muted}>{message}</p>

@@ -11,11 +11,14 @@ try {
   async function tool(key,label){await btn('模組中心').click();await p.getByRole('searchbox',{name:'搜尋工具',exact:true}).fill(key);await btn('開啟'+label).click();await p.getByRole('heading',{name:label,exact:true}).waitFor();}
   await btn('番茄鐘').click();const toggle=btn('番茄鐘快捷欄');
   assert.equal(await toggle.getAttribute('aria-pressed'),'false');await toggle.click();assert.equal(await toggle.getAttribute('aria-pressed'),'true');
-  await btn('我的工作台').click();const dock=p.getByRole('region',{name:'番茄鐘快捷欄',exact:true});await dock.waitFor();
-  const r=await dock.boundingBox();if(width===390)assert.ok(r.y+r.height>=819);else assert.ok(r.x<20&&r.width<180);
+  await btn('我的工作台').click();
+  const quick=btn('快捷番茄鐘'), dock=p.getByRole('region',{name:'番茄鐘快捷欄',exact:true});
+  const rail=p.getByRole('navigation',{name:'工作台快捷欄',exact:true});
+  const r=await rail.boundingBox();if(width===390)assert.ok(r.y+r.height>=819);else assert.ok(r.x<20&&r.width<70);
+  await quick.click();await dock.waitFor();
   await btn('開始快捷番茄鐘').click();await btn('暫停快捷番茄鐘').waitFor();
-  await btn('學習工具').click();await btn('暫停快捷番茄鐘').click();await btn('繼續快捷番茄鐘').waitFor();
-  await btn('番茄鐘').click();await toggle.click();await btn('我的工作台').click();assert.equal(await dock.count(),0);
+  await btn('學習工具').click();await quick.click();await btn('暫停快捷番茄鐘').click();await btn('繼續快捷番茄鐘').waitFor();
+  await btn('番茄鐘').click();await toggle.click();await btn('我的工作台').click();assert.equal(await dock.count(),0);assert.equal(await quick.count(),0);
   await tool('記事本','記事本與日曆');
   await p.getByLabel('記事標題',{exact:true}).fill('合成記事');await p.getByLabel('內容',{exact:true}).fill('只留本機');await btn('儲存記事').click();
   await p.getByText('合成記事',{exact:true}).waitFor();await p.reload();await tool('記事本','記事本與日曆');await p.getByText('合成記事',{exact:true}).waitFor();
