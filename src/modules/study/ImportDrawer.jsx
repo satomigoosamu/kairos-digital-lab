@@ -29,9 +29,11 @@ export default function ImportDrawer({ isOpen, onClose, onCreateProject }) {
   const [parsedQuestions, setParsedQuestions] = useState([]);
   const [missingNumbers, setMissingNumbers] = useState([]);
   const [importBlocked, setImportBlocked] = useState(false);
-  const [isParsing, setIsParsing] = useState(false);
+  const [parseStage, setParseStage] = useState('');
+  const isParsing = Boolean(parseStage);
   const [isSaving, setIsSaving] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
+  const [saveError, setSaveError] = useState(false);
 
   const [questionCount, setQuestionCount] = useState(0);
   const [passingScore, setPassingScore] = useState(80);
@@ -39,6 +41,7 @@ export default function ImportDrawer({ isOpen, onClose, onCreateProject }) {
 
   const fileInputRef = useRef(null);
   const parseLock = useRef(false);
+  const saveLock = useRef(false);
 
   const dialogRef = useRef(null);
   const titleId = useId();
@@ -65,6 +68,7 @@ export default function ImportDrawer({ isOpen, onClose, onCreateProject }) {
     setMissingNumbers([]);
     setImportBlocked(false);
     setErrorMsg('');
+    setSaveError(false);
     setQuestionCount(0);
     setPassingScore(80);
     setShuffle(true);
@@ -81,7 +85,7 @@ export default function ImportDrawer({ isOpen, onClose, onCreateProject }) {
   };
 
   const handleClose = () => {
-    if (isSaving || isParsing || parseLock.current) return;
+    if (saveLock.current || parseLock.current) return;
     resetState();
     onClose();
   };
@@ -108,32 +112,41 @@ export default function ImportDrawer({ isOpen, onClose, onCreateProject }) {
   };
 
   const handleFileUpload = async (file) => {
-    if (!file || parseLock.current || isSaving) return;
+    if (!file || parseLock.current || saveLock.current) return;
     parseLock.current = true;
     setImportBlocked(false);
     setErrorMsg('');
-    setIsParsing(true);
+    setSaveError(false);
+    setParseStage('reading');
     setParsedQuestions([]);
     setMissingNumbers([]);
+    let fileRead = false;
+    const markFileRead = () => {
+      fileRead = true;
+      setParseStage('parsing');
+    };
     try {
       const ext = file.name.split('.').pop().toLowerCase();
       if (ext === 'pdf') {
-        const result = await parsePdfFileWithDiagnostics(file);
+        const result = await parsePdfFileWithDiagnostics(file, markFileRead);
         applyParsedResult(result, file.name);
       } else if (ext === 'json') {
         const text = await file.text();
+        markFileRead();
         const questions = parseQuestionsFromJson(text);
         applyParsedResult(questions, file.name);
       } else if (ext === 'txt') {
         const text = await file.text();
+        markFileRead();
         const result = parseQuestionsWithDiagnostics(text);
         applyParsedResult(result, file.name);
-      } else { throw new Error('僅支援 PDF、JSON、TXT 檔案。'); }
+      } else { setErrorMsg('僅支援 PDF、JSON、TXT 檔案。'); }
     } catch (err) {
-      setErrorMsg(`檔案解析失敗：${err.message || '請確認檔案未加密且格式正確'}`);
+      setErrorMsg(fileRead ? `檔案解析失敗：${err.message || '請確認檔案未加密且格式正確'}`
+        : '讀檔失敗。請重新選檔，再試一次。');
     } finally {
       parseLock.current = false;
-      setIsParsing(false);
+      setParseStage('');
     }
   };
 
@@ -144,15 +157,16 @@ export default function ImportDrawer({ isOpen, onClose, onCreateProject }) {
   };
 
   const invalidatePreview = () => {
-    setParsedQuestions([]); setMissingNumbers([]); setImportBlocked(false); setQuestionCount(0); setErrorMsg('');
+    setParsedQuestions([]); setMissingNumbers([]); setImportBlocked(false); setQuestionCount(0); setErrorMsg(''); setSaveError(false);
   };
   const selectSource = (source) => {
-    if (parseLock.current || isSaving || source === sourceTab) return;
+    if (parseLock.current || saveLock.current || source === sourceTab) return;
     setSourceTab(source); invalidatePreview();
   };
 
   const handleParseManualText = () => {
-    if (parseLock.current || isSaving) return;
+    if (parseLock.current || saveLock.current) return;
+    setSaveError(false);
     setImportBlocked(false);
     setErrorMsg('');
     setParsedQuestions([]);
@@ -181,10 +195,12 @@ export default function ImportDrawer({ isOpen, onClose, onCreateProject }) {
   };
 
   const handleConfirmCreate = async () => {
-    if (parsedQuestions.length === 0 || importBlocked || isSaving || isParsing || parseLock.current) return;
+    if (parsedQuestions.length === 0 || importBlocked || saveLock.current || parseLock.current) return;
     const safeCount = Math.min(Math.max(1, Math.trunc(Number(questionCount)) || parsedQuestions.length), parsedQuestions.length);
     const safePass = Math.min(Math.max(1, Number(passingScore) || 60), 100);
 
+    saveLock.current = true;
+    setSaveError(false);
     setIsSaving(true);
     try {
     await onCreateProject({
@@ -204,20 +220,27 @@ export default function ImportDrawer({ isOpen, onClose, onCreateProject }) {
     });
     resetState();
     onClose();
-    } catch (err) { setErrorMsg(`儲存失敗，請備份或釋放空間後重試：${err.message}`); }
-    finally { setIsSaving(false); }
+    } catch { setSaveError(true); }
+    finally { saveLock.current = false; setIsSaving(false); }
   };
 
   const effectiveCount = parsedQuestions.length > 0 ? Math.min(Math.max(1, questionCount || parsedQuestions.length), parsedQuestions.length) : 0;
   const pointsPerQuestion = effectiveCount > 0 ? (100 / effectiveCount).toFixed(2) : '0.00';
   const requiredCorrect = effectiveCount > 0 ? Math.ceil((passingScore / 100) * effectiveCount) : 0;
 
+  const progressMessage = isSaving ? '正在建立工作區…'
+    : parseStage === 'reading' ? '正在讀取題庫…'
+    : parseStage === 'parsing' ? '正在整理題目…'
+    : !saveError && parsedQuestions.length > 0
+      ? importBlocked ? '請先修正來源，再重新預覽。' : `已預覽 ${parsedQuestions.length} 題，可建立工作區。`
+      : '';
+
   const countPresets = Array.from(
     new Set([10, 20, 30, 50, 100, parsedQuestions.length].filter((n) => n >= 1 && n <= parsedQuestions.length))
   ).sort((a, b) => a - b);
 
   return (
-    <dialog ref={dialogRef} onKeyDown={containTabFocus} aria-labelledby={titleId} aria-busy={isParsing || isSaving} onCancel={event => { event.preventDefault(); handleClose(); }} className="fixed inset-0 m-0 h-[100dvh] max-h-none w-full max-w-none border-0 bg-transparent p-0 text-charcoal backdrop:bg-black/50 backdrop:backdrop-blur-[2px] dark:text-zinc-100">
+    <dialog ref={dialogRef} onKeyDown={containTabFocus} aria-labelledby={titleId} onCancel={event => { event.preventDefault(); handleClose(); }} className="fixed inset-0 m-0 h-[100dvh] max-h-none w-full max-w-none border-0 bg-transparent p-0 text-charcoal backdrop:bg-black/50 backdrop:backdrop-blur-[2px] dark:text-zinc-100">
       <div className="flex h-full justify-end">
       <div className="relative flex h-full w-full max-w-xl flex-col border-l border-zinc-200 bg-paper shadow-2xl dark:border-zinc-800 dark:bg-obsidian">
         <div className="flex items-center justify-between border-b border-zinc-200 px-6 py-4 dark:border-zinc-800">
@@ -238,7 +261,7 @@ export default function ImportDrawer({ isOpen, onClose, onCreateProject }) {
           </button>
         </div>
 
-        <div className="flex-1 space-y-5 overflow-y-auto px-6 py-5">
+        <div aria-busy={isParsing || isSaving} className="flex-1 space-y-5 overflow-y-auto px-6 py-5">
           <div>
             <label className="mb-2 block text-xs font-medium text-slateink dark:text-zinc-400">
               檔案只在瀏覽器處理，不會上傳。
@@ -305,7 +328,7 @@ export default function ImportDrawer({ isOpen, onClose, onCreateProject }) {
                 <Upload className="h-5 w-5" />
               </div>
               <p className="text-sm font-medium text-charcoal dark:text-zinc-100">
-                {isParsing ? '正在讀取題庫…' : '選擇檔案或拖到這裡'}
+                {isParsing || isSaving ? '處理中，請稍候' : '選擇檔案或拖到這裡'}
               </p>
               <p className="mt-1 text-xs text-slateink dark:text-zinc-400">
                 支援 PDF、JSON、TXT。可讀取多行或五欄表格、數字選項（1–4）和是非題（O／X）。
@@ -353,7 +376,7 @@ export default function ImportDrawer({ isOpen, onClose, onCreateProject }) {
           )}
 
           {errorMsg && (
-            <div className="flex items-start gap-2.5 rounded-lg border border-red-200 bg-red-50/80 p-3.5 text-xs text-red-700 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-300">
+            <div role="alert" className="flex items-start gap-2.5 rounded-lg border border-red-200 bg-red-50/80 p-3.5 text-xs text-red-700 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-300">
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
               <span>{errorMsg}</span>
             </div>
@@ -535,7 +558,11 @@ export default function ImportDrawer({ isOpen, onClose, onCreateProject }) {
           )}
         </div>
 
-        <div className="border-t border-zinc-200 bg-white px-6 py-4 dark:border-zinc-800 dark:bg-obsidian-surface">
+        <div className="shrink-0 border-t border-zinc-200 bg-white px-6 py-4 dark:border-zinc-800 dark:bg-obsidian-surface">
+          <p role="status" aria-label="匯入進度" className={`text-sm text-slateink dark:text-zinc-300 ${progressMessage ? 'mb-2' : ''}`}>{progressMessage}</p>
+          {saveError && <p role="alert" className="mb-2 text-sm text-red-700 dark:text-red-300">
+            儲存失敗。題目和設定都還在，可以再按「建立工作區」。若仍失敗，請先確認瀏覽器的儲存權限和可用空間。
+          </p>}
           <button
             type="button"
             disabled={parsedQuestions.length === 0 || importBlocked || isSaving || isParsing}

@@ -6,8 +6,9 @@ export { parseQuestionsWithDiagnostics, parseQuestionsFromText, parseQuestionsFr
 import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 pdfjsLib.GlobalWorkerOptions.workerSrc = workerUrl;
 
-export async function parsePdfFileWithDiagnostics(file) {
+export async function parsePdfFileWithDiagnostics(file, onFileRead) {
   const arrayBuffer = await file.arrayBuffer();
+  onFileRead?.();
   const loadingTask = pdfjsLib.getDocument({ data: arrayBuffer });
   let pdf;
   try { pdf = await loadingTask.promise; } catch (error) { await loadingTask.destroy().catch(() => {}); throw error; }
