@@ -1,6 +1,6 @@
 import React, { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import {
-  LIMITS, REMINDERS, eventOrder, exportCalendar, localDateKey, localEventDate, makeId,
+  LIMITS, REMINDERS, eventOrder, exportCalendar, filterNotes, localDateKey, localEventDate, makeId,
   readOrganizer, reminderDue, saveOrganizer, validEvent, validNote,
 } from './organizer.js';
 
@@ -22,6 +22,14 @@ export default function OrganizerWorkspace({ onBack }) {
   const [blocked, setBlocked] = useState(initial.blocked);
   const [mode, setMode] = useState('notes');
   const [note, setNote] = useState(emptyNote);
+  const [noteQuery, setNoteQuery] = useState('');
+  const searchNotesInput = useRef(null);
+  const visibleNotes = filterNotes(data.notes, noteQuery);
+  const searchingNotes = noteQuery.trim() !== '';
+  function changeNoteQuery(value) {
+    setNoteQuery(value);
+    setConfirm(null);
+  }
   const [defaultReminder,setDefaultReminder] = useState(() => {
     try { const value=storage()?.getItem(defaultKey); return REMINDERS.some(r=>r.id===value)?value:'none'; } catch { return 'none'; }
   });
@@ -101,8 +109,9 @@ export default function OrganizerWorkspace({ onBack }) {
     const item = { ...note, id: note.id ?? makeId(), title: cleanup(note.title), body: note.body };
     if (!validNote(item)) { setMessage('請輸入記事標題。'); return; }
     if (!note.id && data.notes.length >= LIMITS.notes) { setMessage('記事已達上限，請先刪除不需要的記事。'); return; }
+    const matchesSearch = !searchingNotes || filterNotes([item], noteQuery).length > 0;
     if (persist(current => ({ ...current, notes: current.notes.some(n => n.id === item.id)
-      ? current.notes.map(n => n.id === item.id ? item : n) : [item, ...current.notes] }), '記事已儲存。')) {
+      ? current.notes.map(n => n.id === item.id ? item : n) : [item, ...current.notes] }), matchesSearch ? '記事已儲存。' : '已儲存。清除搜尋可看到這則記事。')) {
       setNote(emptyNote());
     }
   }
@@ -208,15 +217,23 @@ export default function OrganizerWorkspace({ onBack }) {
       {!blocked && <form className={pane + ' space-y-3'} onSubmit={submitNote}>
         <h2 className="font-semibold">{note.id ? '編輯記事' : '新增記事'}</h2>
         <label className="block text-sm">記事標題<input ref={titleInput} className={input} required maxLength={LIMITS.title} value={note.title} onChange={e => setNote({ ...note, title: e.target.value })} /></label>
-        <label className="block text-sm">內容<textarea className={input} rows={5} maxLength={LIMITS.body} value={note.body} onChange={e => setNote({ ...note, body: e.target.value })} /></label>
+        <label className="block text-sm">內容<textarea aria-label="內容" className={input} rows={5} maxLength={LIMITS.body} value={note.body} onChange={e => setNote({ ...note, body: e.target.value })} /></label>
         <div className="flex flex-wrap gap-2"><button className={primary}>儲存記事</button>{note.id && <button className={button} type="button" onClick={() => setNote(emptyNote())}>取消編輯</button>}</div>
       </form>}
       <section className={pane} aria-labelledby={`${uid}-notes`}>
         <h2 id={`${uid}-notes`} ref={listHeading} tabIndex={-1} className="font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold">我的記事</h2>
-        {data.notes.length ? <ul className="mt-2 divide-y divide-zinc-200 dark:divide-zinc-700">{data.notes.map(item => <li key={item.id} className="py-3">
+        {data.notes.length > 0 && <div className="mt-3">
+          <label htmlFor={`${uid}-note-search`} className="block text-sm">搜尋記事</label>
+          <div className="flex items-start gap-2">
+            <input id={`${uid}-note-search`} ref={searchNotesInput} type="search" autoComplete="off" maxLength={120} className={input+' [&::-webkit-search-cancel-button]:appearance-none'} value={noteQuery} onChange={e=>changeNoteQuery(e.target.value)} placeholder="標題或內容" />
+            {noteQuery && <button type="button" className={button+' mt-1 shrink-0'} onClick={()=>{changeNoteQuery('');searchNotesInput.current?.focus();}}>清除搜尋</button>}
+          </div>
+        </div>}
+        {searchingNotes && data.notes.length > 0 && <p role="status" className={muted+' mt-2'}>{visibleNotes.length ? `找到 ${visibleNotes.length} 則記事` : '找不到符合的記事。'}</p>}
+        {visibleNotes.length ? <ul className="mt-2 divide-y divide-zinc-200 dark:divide-zinc-700">{visibleNotes.map(item => <li key={item.id} className="py-3">
           <h3 className="break-words font-medium">{item.title}</h3><p className="whitespace-pre-wrap break-words text-sm">{item.body}</p>
           {actions('notes', item)}
-        </li>)}</ul> : <p className={muted + ' mt-2'}>還沒有記事。</p>}
+        </li>)}</ul> : !data.notes.length && <p className={muted + ' mt-2'}>還沒有記事。</p>}
       </section>
     </div> : <>
       <p className={muted}>提醒只會在這個模組開著時顯示。關掉網頁也想收到提醒，可以匯出 .ics 到你的行事曆，並確認 App 的通知設定。</p>

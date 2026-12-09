@@ -74,3 +74,20 @@ test('calendar export uses UTC, escapes text without property injection, folds U
     assert.ok(ics.split('\r\n').every(line => Buffer.byteLength(line) <= 75));
   }
 });
+
+test('notes search uses every word across title and body, preserves order and treats markup as text',async () => {
+  const { filterNotes } = await import('../src/modules/organizer/organizer.js');
+  const notes = [
+    Object.freeze({ title:'調整 ＰＤＦ', body:'下一版：保留透明\n<草稿>' }),
+    Object.freeze({ title:'日曆', body:'另約驗收，處理 PDF' }),
+    Object.freeze({ title:'工作記錄', body:'這份也保留透明' }),
+  ];
+  Object.freeze(notes);
+  assert.deepEqual(filterNotes(notes,'  '),notes);
+  assert.deepEqual(filterNotes(notes,'pdf'),notes.slice(0,2));
+  assert.deepEqual(filterNotes(notes,'PDF　透明'),[notes[0]]);
+  assert.deepEqual(filterNotes(notes,'驗收 PDF'),[notes[1]]);
+  assert.deepEqual(filterNotes(notes,'<草稿>'),[notes[0]]);
+  assert.deepEqual(filterNotes(notes,'[.*]'),[]);
+  assert.deepEqual(filterNotes(notes,'驗收 透明'),[]);
+});

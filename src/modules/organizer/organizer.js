@@ -109,3 +109,13 @@ export function exportCalendar(event, now = new Date()) {
   }
   return [...lines, 'END:VEVENT', 'END:VCALENDAR', ''].map(fold).join('\r\n');
 }
+
+const normalizeNoteSearch = value => value.normalize('NFKC').toLowerCase();
+export function filterNotes(notes, query) {
+  const terms = normalizeNoteSearch(query).trim().split(/\s+/u).filter(Boolean);
+  if (!terms.length) return notes;
+  return notes.filter(({ title, body }) => {
+    const text = normalizeNoteSearch(title + '\n' + body);
+    return terms.every(term => text.includes(term));
+  });
+}
