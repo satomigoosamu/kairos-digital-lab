@@ -1,5 +1,6 @@
-import { degrees, EncryptedPDFError, PDFDocument } from 'pdf-lib';
+import { degrees, EncryptedPDFError, PDFDocument, StandardFonts } from 'pdf-lib';
 import { PDF_PAGE_LIMITS, PdfPagesError, pagesAfterDeletion, parsePdfRanges, parseRotationSelection, rotateAngle, validatePageCount, validatePdfBatch } from './pdfPages.mjs';
+import {drawPageNumber,numberingStart} from './pageNumbers.mjs';
 
 // Carry only known page rendering fields. Explicitly drop annotations (including links and
 // widgets), page additional actions, transitions, article-bead chains and private page data.
@@ -13,7 +14,7 @@ function stripNonRenderingKeys(page) {
   }
 }
 
-export async function processPdfPages(files, { mode, ranges, rotation, allPages, signal }) {
+export async function processPdfPages(files, { mode, ranges, rotation, allPages, startNumber, signal }) {
   validatePdfBatch(files, mode);
   const parsed = [];
   let totalPages = 0;
@@ -43,6 +44,8 @@ export async function processPdfPages(files, { mode, ranges, rotation, allPages,
   }
   const output = await PDFDocument.create({ updateMetadata: false });
   let rotatedCount = 0, removedCount = 0;
+  const firstNumber = mode === 'number' ? numberingStart(startNumber,totalPages) : null;
+  const numberingFont = firstNumber!==null ? await output.embedFont(StandardFonts.Helvetica) : null;
   for (const pdf of parsed) {
     const toRotate = mode === 'rotate' ? parseRotationSelection({ allPages, ranges, rotation }, pdf.getPageCount()) : null;
     const indexes = mode === 'extract' ? parsePdfRanges(ranges, pdf.getPageCount())
@@ -60,6 +63,7 @@ export async function processPdfPages(files, { mode, ranges, rotation, allPages,
         rotatedCount++;
       }
       output.addPage(page);
+      if(numberingFont)drawPageNumber(page,numberingFont,firstNumber+i);
     }
   }
   const bytes = await output.save({ useObjectStreams: true, addDefaultPage: false, updateFieldAppearances: false });

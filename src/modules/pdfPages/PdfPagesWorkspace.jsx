@@ -7,9 +7,9 @@ const secondary = 'inline-flex min-h-11 items-center justify-center gap-1.5 roun
 const primary = 'inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg bg-charcoal px-4 text-sm font-semibold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-gold disabled:opacity-40 dark:bg-gold dark:text-charcoal';
 const panel = 'min-w-0 space-y-3 rounded-xl border border-zinc-200 bg-white p-3 dark:border-zinc-800 dark:bg-obsidian-surface sm:p-4';
 const muted = 'text-sm text-slateink dark:text-zinc-400';
-const modes = [['merge','合併 PDF'],['extract','擷取頁面'],['rotate','旋轉頁面'],['delete','刪除頁面']];
-const actions = {merge:'合併',extract:'擷取',rotate:'旋轉',delete:'產生新版 PDF'};
-const names = {merge:'merged.pdf',extract:'pages.pdf',rotate:'rotated.pdf',delete:'pages-removed.pdf'};
+const modes = [['merge','合併 PDF'],['extract','擷取頁面'],['rotate','旋轉頁面'],['delete','刪除頁面'],['number','加頁碼']];
+const actions = {merge:'合併',extract:'擷取',rotate:'旋轉',delete:'產生新版 PDF',number:'加上頁碼'};
+const names = {merge:'merged.pdf',extract:'pages.pdf',rotate:'rotated.pdf',delete:'pages-removed.pdf',number:'numbered.pdf'};
 
 export default function PdfPagesWorkspace({ onBack }) {
   const title = useRef(null);
@@ -19,6 +19,7 @@ export default function PdfPagesWorkspace({ onBack }) {
   const [ranges, setRanges] = useState('');
   const [allPages, setAllPages] = useState(false);
   const [rotation, setRotation] = useState(90);
+  const [startNumber, setStartNumber] = useState('1');
   const needsRanges = mode === 'extract' || mode === 'delete' || (mode === 'rotate' && !allPages);
   const [result, setResult] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -77,6 +78,7 @@ export default function PdfPagesWorkspace({ onBack }) {
     setRanges('');
     setAllPages(false);
     setRotation(90);
+    setStartNumber('1');
   }
 
   function chooseFiles(event) {
@@ -119,7 +121,7 @@ export default function PdfPagesWorkspace({ onBack }) {
     try {
       const { processPdfPages } = await import('./processPdfPages.mjs');
       if (request.signal.aborted) return;
-      const next = await processPdfPages(entries.map(({ file }) => file), { mode, ranges, allPages, rotation, signal: request.signal });
+      const next = await processPdfPages(entries.map(({ file }) => file), { mode, ranges, allPages, rotation, startNumber, signal: request.signal });
       if (active.current === request) setResult(next);
     } catch (error) {
       if (active.current === request) setError(error instanceof PdfPagesError ? error.message : '無法產生 PDF，請確認原檔或減少頁數後再試。');
@@ -194,13 +196,18 @@ export default function PdfPagesWorkspace({ onBack }) {
           </label>)}
         </div>
       </fieldset>}
+      {mode === 'number' && <div className="space-y-1.5">
+        <label htmlFor="kdl-pdf-start-number" className="block text-sm font-semibold">起始頁碼</label>
+        <input id="kdl-pdf-start-number" type="text" inputMode="numeric" maxLength={4} value={startNumber} aria-describedby="kdl-pdf-number-help" onChange={e=>{clearResult();setStartNumber(e.currentTarget.value);}} className="block min-h-11 w-28 rounded-lg border border-zinc-300 bg-paper px-2.5 text-base focus-visible:outline focus-visible:outline-2 focus-visible:outline-gold dark:border-zinc-700 dark:bg-obsidian" />
+        <p id="kdl-pdf-number-help" className={muted}>頁碼會蓋在每頁的底部中央。請先確認有留白。原檔不變。</p>
+      </div>}
       <p className={muted}>新檔不保留書籤、簽章、表單、連結、註解與文件標籤。不能用來遮蔽敏感資料。</p>
       {error && <p role="alert" className="text-sm text-red-700 dark:text-red-300">{error}</p>}
       <div className="flex flex-wrap items-center gap-2">
-        <button type="button" className={primary} disabled={busy || entries.length < (mode === 'merge' ? 2 : 1) || (needsRanges && !ranges.trim())} onClick={processFiles}>{actions[mode]}</button>
+        <button type="button" className={primary} disabled={busy || entries.length < (mode === 'merge' ? 2 : 1) || (needsRanges && !ranges.trim()) || (mode === 'number' && !startNumber.trim())} onClick={processFiles}>{actions[mode]}</button>
         {busy && <button type="button" className={secondary} onClick={clearResult}>取消</button>}
       </div>
-      <p role="status" className={muted}>{busy ? '正在處理 PDF…' : result ? (mode === 'rotate' ? `已旋轉 ${result.rotatedCount} 頁，共 ${result.pageCount} 頁。` : mode === 'delete' ? `已刪除 ${result.removedCount} 頁，剩 ${result.pageCount} 頁。` : `完成，共 ${result.pageCount} 頁。`) : ''}</p>
+      <p role="status" className={muted}>{busy ? '正在處理 PDF…' : result ? (mode === 'rotate' ? `已旋轉 ${result.rotatedCount} 頁，共 ${result.pageCount} 頁。` : mode === 'delete' ? `已刪除 ${result.removedCount} 頁，剩 ${result.pageCount} 頁。` : mode === 'number' ? `已加上 ${result.pageCount} 頁的頁碼。` : `完成，共 ${result.pageCount} 頁。`) : ''}</p>
       {result && <button type="button" className={secondary} onClick={download}><Download size={16} aria-hidden="true" />下載 PDF</button>}
     </div>
   </section>;
