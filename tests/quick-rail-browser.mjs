@@ -41,6 +41,17 @@ try{
   assert.equal(await panel.count(),0);
   assert.equal(await btn('今日行程').evaluate(el=>el===document.activeElement),true);
   assert.equal(await p.evaluate(()=>localStorage.getItem('kdl.organizer.v1')),raw);
+  await btn('今日行程').click();
+  await panel.getByRole('heading',{name:'今日行程',exact:true}).click();
+  assert.equal(await panel.count(),1,'clicking inside the open panel keeps it open');
+  const outsideHeading=p.getByRole('heading',{name:'還沒有題庫',exact:true});
+  if(width<640)await outsideHeading.tap();else await outsideHeading.click();
+  assert.equal(await panel.count(),0,'click or touch outside dismisses the calendar panel');
+  await btn('今日行程').click();
+  const beforeTheme=await p.locator('html').evaluate(el=>el.classList.contains('dark'));
+  await btn(beforeTheme?'切換至暖紙白日間模式':'切換至深色專注考場模式').click();
+  assert.equal(await panel.count(),0);
+  assert.equal(await p.locator('html').evaluate(el=>el.classList.contains('dark')),!beforeTheme,'outside interaction still happens');
   await btn('今日行程').click();await btn('開啟日曆').click();
   await p.getByRole('heading',{name:'月曆',exact:true}).waitFor();
   assert.equal(await btn('日曆').getAttribute('aria-pressed'),'true');
@@ -59,7 +70,16 @@ try{
   await btn('開始快捷番茄鐘').click();
   await p.clock.runFor(2200);
   await timer.getByText(/24:5\d/).waitFor();
-  await btn('關閉快捷面板').click();
+  const outsideWorkbench=p.getByRole('heading',{name:'我的工作台',exact:true});
+  if(width<640)await outsideWorkbench.tap();else await outsideWorkbench.click();
+  assert.equal(await btn('暫停快捷番茄鐘').count(),0,'outside dismisses the timer panel');
+  await timer.getByText(/24:5\d/).waitFor();
+  await timer.click();
+  await btn('今日行程').click();
+  await panel.waitFor();
+  await timer.click();
+  assert.equal(await panel.count(),0);
+  await btn('暫停快捷番茄鐘').waitFor();
   await btn('學習工具').click();
   await timer.click();
   await btn('暫停快捷番茄鐘').click();
@@ -69,7 +89,7 @@ try{
   if(process.env.KDL_RAIL_SHOT&&width===390)await p.screenshot({path:process.env.KDL_RAIL_SHOT,fullPage:true,scale:'css'});
   assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   assert.deepEqual(outside,[]);assert.deepEqual(errors,[]);
-  console.log(`PASS quick rail ${wk?'WebKit':'Chromium'} ${width}: responsive rail, local reminders/new events, focus, opt-in timer, navigation continuity`);
+  console.log(`PASS quick rail ${wk?'WebKit':'Chromium'} ${width}: responsive rail, local reminders/new events, focus, opt-in timer, outside dismissal, switch panels and navigation continuity`);
   await p.close();
  }
 }finally{await b.close();}

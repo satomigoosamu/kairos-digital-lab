@@ -75,6 +75,18 @@ export default function App() {
     if (quickPanel==='calendar') quickCalendarPanel.current?.focus();
     else if (quickPanel==='timer') quickTimerPanel.current?.focus();
   },[quickPanel]);
+  useEffect(()=>{
+    if (!quickPanel) return;
+    function dismissOutside(event) {
+      const path=event.composedPath();
+      const panel=quickPanel==='timer'?quickTimerPanel.current:quickCalendarPanel.current;
+      if ([panel,quickCalendarButton.current,quickTimerButton.current].some(node=>node&&path.includes(node))) return;
+      // Dismiss without consuming the outside click or moving its focus.
+      setQuickPanel(current=>current===quickPanel?null:current);
+    }
+    document.addEventListener('click',dismissOutside,true);
+    return ()=>document.removeEventListener('click',dismissOutside,true);
+  },[quickPanel]);
   function closeQuickPanel() {
     const trigger=quickPanel==='timer'?quickTimerButton.current:quickCalendarButton.current;
     setQuickPanel(null);
