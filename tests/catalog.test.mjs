@@ -29,6 +29,7 @@ test('category and multiword queries intersect, without changing registry order'
  assert.deepEqual(ids(searchModules('二維碼','business')),['qr-maker']);
  assert.deepEqual(ids(searchModules('合併 PDF','documents')),['pdf-pages']);
  assert.deepEqual(ids(searchModules('PDF旋轉','documents')),['pdf-pages']);
+ assert.deepEqual(ids(searchModules('PDF刪頁','documents')),['pdf-pages']);
  assert.deepEqual(ids(searchModules('PDF轉圖','documents')),['pdf-image']);
  assert.deepEqual(ids(searchModules('PDF壓縮','documents')),['pdf-compress']);
  assert.deepEqual(ids(searchModules('照片轉 PDF','documents')),['image-pdf']);

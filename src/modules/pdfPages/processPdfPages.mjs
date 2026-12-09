@@ -1,5 +1,5 @@
 import { degrees, EncryptedPDFError, PDFDocument } from 'pdf-lib';
-import { PDF_PAGE_LIMITS, PdfPagesError, parsePdfRanges, parseRotationSelection, rotateAngle, validatePageCount, validatePdfBatch } from './pdfPages.mjs';
+import { PDF_PAGE_LIMITS, PdfPagesError, pagesAfterDeletion, parsePdfRanges, parseRotationSelection, rotateAngle, validatePageCount, validatePdfBatch } from './pdfPages.mjs';
 
 // Carry only known page rendering fields. Explicitly drop annotations (including links and
 // widgets), page additional actions, transitions, article-bead chains and private page data.
@@ -42,10 +42,12 @@ export async function processPdfPages(files, { mode, ranges, rotation, allPages,
     parsed.push(pdf);
   }
   const output = await PDFDocument.create({ updateMetadata: false });
-  let rotatedCount = 0;
+  let rotatedCount = 0, removedCount = 0;
   for (const pdf of parsed) {
     const toRotate = mode === 'rotate' ? parseRotationSelection({ allPages, ranges, rotation }, pdf.getPageCount()) : null;
-    const indexes = mode === 'extract' ? parsePdfRanges(ranges, pdf.getPageCount()) : pdf.getPageIndices();
+    const indexes = mode === 'extract' ? parsePdfRanges(ranges, pdf.getPageCount())
+      : mode === 'delete' ? pagesAfterDeletion(ranges, pdf.getPageCount()) : pdf.getPageIndices();
+    if (mode === 'delete') removedCount += pdf.getPageCount() - indexes.length;
     for (const index of indexes) stripNonRenderingKeys(pdf.getPage(index));
     // One copy pass per source preserves cross-page shared graphic resources.
     const pages = await output.copyPages(pdf, indexes);
@@ -63,5 +65,5 @@ export async function processPdfPages(files, { mode, ranges, rotation, allPages,
   const bytes = await output.save({ useObjectStreams: true, addDefaultPage: false, updateFieldAppearances: false });
   signal?.throwIfAborted();
   if (bytes.byteLength > PDF_PAGE_LIMITS.outputBytes) throw new PdfPagesError('輸出超過 32 MiB，請分批處理。');
-  return { bytes, pageCount: output.getPageCount(), rotatedCount };
+  return { bytes, pageCount: output.getPageCount(), rotatedCount, removedCount };
 }

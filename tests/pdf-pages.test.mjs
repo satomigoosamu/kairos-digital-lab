@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { PDF_PAGE_LIMITS, parsePdfRanges, validatePdfBatch } from '../src/modules/pdfPages/pdfPages.mjs';
+import { PDF_PAGE_LIMITS, pagesAfterDeletion, parsePdfRanges, validatePdfBatch } from '../src/modules/pdfPages/pdfPages.mjs';
 
 test('ranges use explicit order and support Chinese commas', () => {
   assert.deepEqual(parsePdfRanges('5, 1 - 3，6', 6), [4, 0, 1, 2, 5]);
@@ -134,4 +134,23 @@ test('rotates all pages left, but rejects invalid rotation degrees or page range
     await assert.rejects(processPdfPages([source],{mode:'rotate',ranges,rotation:180}),/頁碼|重複|起始頁|數字/u);
   }
   await assert.rejects(processPdfPages([source,source],{mode:'rotate',allPages:true,rotation:180}),/一份/u);
+});
+
+test('delete page ranges preserve survivor order, including full-width input',()=>{
+  assert.deepEqual(pagesAfterDeletion('５, ２－３',6),[0,3,5]);
+  for(const ranges of ['1-6','2, 2','7','2,','', '3-1'])assert.throws(()=>pagesAfterDeletion(ranges,6));
+  assert.throws(()=>pagesAfterDeletion('1',1),/保留至少一頁/);
+});
+test('delete produces a new PDF with original page order and selectable text', async()=>{
+  const source=await makePdf([300,301,302,303,304],{interactive:true});
+  const result=await processPdfPages([source],{mode:'delete',ranges:'4, 2'});
+  assert.equal(result.removedCount,2);
+  const output=await PDFDocument.load(result.bytes);
+  assert.deepEqual(output.getPages().map(p=>p.getWidth()),[300,302,304]);
+  assert.equal(output.catalog.get(PDFName.of('OpenAction')),undefined);
+  const stream=output.getPage(0).node.lookup(PDFName.of('Contents'),PDFArray).lookup(0,PDFRawStream);
+  assert.match(new TextDecoder().decode(decodePDFRawStream(stream).decode()), /<566563746F722066697874757265> Tj/u);
+  const original=await PDFDocument.load(await source.arrayBuffer());
+  assert.deepEqual(original.getPages().map(p=>p.getWidth()),[300,301,302,303,304]);
+  await assert.rejects(processPdfPages([source],{mode:'delete',ranges:'1-5'}),/保留至少一頁/);
 });

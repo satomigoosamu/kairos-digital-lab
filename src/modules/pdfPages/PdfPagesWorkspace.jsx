@@ -7,9 +7,9 @@ const secondary = 'inline-flex min-h-11 items-center justify-center gap-1.5 roun
 const primary = 'inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg bg-charcoal px-4 text-sm font-semibold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-gold disabled:opacity-40 dark:bg-gold dark:text-charcoal';
 const panel = 'min-w-0 space-y-3 rounded-xl border border-zinc-200 bg-white p-3 dark:border-zinc-800 dark:bg-obsidian-surface sm:p-4';
 const muted = 'text-sm text-slateink dark:text-zinc-400';
-const modes = [['merge','合併 PDF'],['extract','擷取頁面'],['rotate','旋轉頁面']];
-const actions = {merge:'合併',extract:'擷取',rotate:'旋轉'};
-const names = {merge:'merged.pdf',extract:'pages.pdf',rotate:'rotated.pdf'};
+const modes = [['merge','合併 PDF'],['extract','擷取頁面'],['rotate','旋轉頁面'],['delete','刪除頁面']];
+const actions = {merge:'合併',extract:'擷取',rotate:'旋轉',delete:'產生新版 PDF'};
+const names = {merge:'merged.pdf',extract:'pages.pdf',rotate:'rotated.pdf',delete:'pages-removed.pdf'};
 
 export default function PdfPagesWorkspace({ onBack }) {
   const title = useRef(null);
@@ -19,7 +19,7 @@ export default function PdfPagesWorkspace({ onBack }) {
   const [ranges, setRanges] = useState('');
   const [allPages, setAllPages] = useState(false);
   const [rotation, setRotation] = useState(90);
-  const needsRanges = mode === 'extract' || (mode === 'rotate' && !allPages);
+  const needsRanges = mode === 'extract' || mode === 'delete' || (mode === 'rotate' && !allPages);
   const [result, setResult] = useState(null);
   const [busy, setBusy] = useState(false);
   const [previewOpen,setPreviewOpen] = useState(false);
@@ -62,7 +62,7 @@ export default function PdfPagesWorkspace({ onBack }) {
       }
       clearResult();
       setRanges(next);
-      setSelectionMessage(`已加入第 ${page} 頁。`);
+      setSelectionMessage(mode === 'delete' ? `已標記刪除第 ${page} 頁。` : `已加入第 ${page} 頁。`);
     } catch (error) {
       if (!(error instanceof PdfPagesError)) throw error;
       setSelectionMessage(`先修正頁碼：${error.message}`);
@@ -86,6 +86,7 @@ export default function PdfPagesWorkspace({ onBack }) {
     clearResult();
     setEntries([]);
     setPreviewOpen(false);
+    if (mode === 'delete') setRanges('');
     if (files.length > PDF_PAGE_LIMITS.files) {
       setError('一次最多處理 6 份 PDF。');
       return;
@@ -170,7 +171,7 @@ export default function PdfPagesWorkspace({ onBack }) {
         <button type="button" className={secondary} aria-expanded={previewOpen}
           onClick={()=>{setSelectionMessage('');setPreviewOpen(value=>!value);}}>{previewOpen?'收起原檔預覽':'預覽原檔'}</button>
         {previewOpen&&<PdfPagePreview file={entries[0].file} buttonClass={secondary}
-          onAddPage={needsRanges?addPreviewPage:undefined} selectionMessage={selectionMessage}/>}
+          deleteMode={mode==='delete'} onAddPage={needsRanges?addPreviewPage:undefined} selectionMessage={selectionMessage}/>}
       </>}
       {mode === 'rotate' && <fieldset className="space-y-2">
         <legend className="text-sm font-semibold">旋轉範圍</legend>
@@ -181,9 +182,9 @@ export default function PdfPagesWorkspace({ onBack }) {
         </div>
       </fieldset>}
       {needsRanges && <div className="space-y-1.5">
-        <label htmlFor="kdl-pdf-page-ranges" className="block text-sm font-semibold">頁碼</label>
+        <label htmlFor="kdl-pdf-page-ranges" className="block text-sm font-semibold">{mode === 'delete' ? '要刪除的頁碼' : '頁碼'}</label>
         <input id="kdl-pdf-page-ranges" value={ranges} maxLength={800} placeholder="例如 1, 3-5" aria-describedby="kdl-pdf-range-help" onChange={event => { clearResult(); setRanges(event.currentTarget.value); }} className="block min-h-11 w-full rounded-lg border border-zinc-300 bg-paper px-2.5 text-base focus-visible:outline focus-visible:outline-2 focus-visible:outline-gold dark:border-zinc-700 dark:bg-obsidian" />
-        <p id="kdl-pdf-range-help" className={muted}>{mode === 'rotate' ? '只轉指定頁，原頁序不變。' : '按輸入順序輸出，不接受重複頁。'}</p>
+        <p id="kdl-pdf-range-help" className={muted}>{mode === 'rotate' ? '只轉指定頁，原頁序不變。' : mode === 'delete' ? '保留其他頁的原順序，不會修改原檔。' : '按輸入順序輸出，不接受重複頁。'}</p>
       </div>}
       {mode === 'rotate' && <fieldset className="space-y-2">
         <legend className="text-sm font-semibold">方向</legend>
@@ -199,7 +200,7 @@ export default function PdfPagesWorkspace({ onBack }) {
         <button type="button" className={primary} disabled={busy || entries.length < (mode === 'merge' ? 2 : 1) || (needsRanges && !ranges.trim())} onClick={processFiles}>{actions[mode]}</button>
         {busy && <button type="button" className={secondary} onClick={clearResult}>取消</button>}
       </div>
-      <p role="status" className={muted}>{busy ? '正在處理 PDF…' : result ? (mode === 'rotate' ? `已旋轉 ${result.rotatedCount} 頁，共 ${result.pageCount} 頁。` : `完成，共 ${result.pageCount} 頁。`) : ''}</p>
+      <p role="status" className={muted}>{busy ? '正在處理 PDF…' : result ? (mode === 'rotate' ? `已旋轉 ${result.rotatedCount} 頁，共 ${result.pageCount} 頁。` : mode === 'delete' ? `已刪除 ${result.removedCount} 頁，剩 ${result.pageCount} 頁。` : `完成，共 ${result.pageCount} 頁。`) : ''}</p>
       {result && <button type="button" className={secondary} onClick={download}><Download size={16} aria-hidden="true" />下載 PDF</button>}
     </div>
   </section>;

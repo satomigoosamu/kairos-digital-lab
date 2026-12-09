@@ -9,7 +9,7 @@ export const PDF_PAGE_LIMITS = Object.freeze({
 export class PdfPagesError extends Error {}
 
 export function validatePdfBatch(files, mode) {
-  if (mode !== 'extract' && mode !== 'merge' && mode !== 'rotate') throw new PdfPagesError('請選擇 PDF 工具。');
+  if (mode !== 'extract' && mode !== 'merge' && mode !== 'rotate' && mode !== 'delete') throw new PdfPagesError('請選擇 PDF 工具。');
   if (mode === 'merge' && files.length < 2) throw new PdfPagesError('請選擇至少兩份 PDF。');
   if (mode !== 'merge' && files.length !== 1) throw new PdfPagesError('請選擇一份 PDF。');
   if (files.length > PDF_PAGE_LIMITS.files) throw new PdfPagesError('一次最多處理 6 份 PDF。');
@@ -49,6 +49,13 @@ export function parsePdfRanges(text, count) {
     }
   }
   return indexes;
+}
+
+export function pagesAfterDeletion(ranges, count) {
+  const text = typeof ranges === 'string' && ranges.length <= 800 ? ranges.normalize('NFKC') : ranges;
+  const remove = new Set(parsePdfRanges(text, count));
+  if (remove.size === count) throw new PdfPagesError('請保留至少一頁，不能刪掉全部頁面。');
+  return Array.from({ length: count }, (_, index) => index).filter(index => !remove.has(index));
 }
 
 export function parseRotationSelection({allPages,ranges,rotation},count) {

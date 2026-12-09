@@ -4,7 +4,7 @@ import { PdfRasterError } from '../pdfImage/pdfRasterLimits.mjs';
 
 const muted='text-sm text-slateink dark:text-zinc-400';
 
-export default function PdfPagePreview({file,onAddPage,selectionMessage,buttonClass}) {
+export default function PdfPagePreview({file,onAddPage,selectionMessage,buttonClass,deleteMode=false}) {
   const [source,setSource]=useState(null),[page,setPage]=useState(1);
   const [image,setImage]=useState(null),[error,setError]=useState('');
   const [rendering,setRendering]=useState(false);
@@ -61,7 +61,7 @@ export default function PdfPagePreview({file,onAddPage,selectionMessage,buttonCl
       </span>
       <span className={muted}>共 {source.pdf.numPages} 頁</span>
       {onAddPage&&<button type="button" className={buttonClass} disabled={image?.page!==page}
-        aria-controls="kdl-pdf-page-ranges" onClick={()=>onAddPage(page,source.pdf.numPages)}>加入第 {page} 頁</button>}
+        aria-controls="kdl-pdf-page-ranges" onClick={()=>onAddPage(page,source.pdf.numPages)}>{deleteMode ? `標記刪除第 ${page} 頁` : `加入第 ${page} 頁`}</button>}
     </div>}
     {onAddPage&&<div role="status" className={muted}>{selectionMessage}</div>}
     {!error&&(!source||rendering)&&<p role="status" className={muted}>載入預覽…</p>}
