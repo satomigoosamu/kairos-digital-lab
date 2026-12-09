@@ -10,6 +10,7 @@ function readQuickCalendar() {
  const day=localDateKey(new Date(now));
  return {
   blocked,
+  recentNotes:data.notes.slice(0,3),
   events:data.events.filter(event=>event.day===day).sort(eventOrder),
   reminders:reminderDue(data.events,now-15*60_000,now),
  };

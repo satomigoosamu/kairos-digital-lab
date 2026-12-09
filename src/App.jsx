@@ -13,6 +13,7 @@ import {
   BookMarked,
   UploadCloud,
   CalendarDays,
+  StickyNote,
   Timer,
 } from 'lucide-react';
 import {
@@ -31,6 +32,7 @@ import { KAIROS_CONFIG } from './config/links';
 import ToolSwitcher from './components/shared/ToolSwitcher';
 import Workbench from './modules/workbench/Workbench';
 import QuickCalendar, { useQuickCalendar } from './modules/quickRail/QuickCalendar';
+import QuickNotes from './modules/quickRail/QuickNotes';
 import { railButton, railPanel } from './modules/quickRail/styles.js';
 import ModuleCenter from './modules/catalog/ModuleCenter';
 import { getModule } from './registry/moduleRegistry';
@@ -72,18 +74,21 @@ export default function App() {
   const footerCoffee = useRef(null);
   const [quickTimerReadout,setQuickTimerReadout] = useState(null);
   const [calendarRequest,setCalendarRequest] = useState(0);
-  const quickCalendarButton=useRef(null), quickTimerButton=useRef(null), quickCalendarPanel=useRef(null), quickTimerPanel=useRef(null);
+  const [notesRequest,setNotesRequest] = useState(0);
+  const quickCalendarButton=useRef(null), quickTimerButton=useRef(null), quickNotesButton=useRef(null);
+  const quickCalendarPanel=useRef(null), quickTimerPanel=useRef(null), quickNotesPanel=useRef(null);
   const quickCalendar=useQuickCalendar();
   useEffect(()=>{
     if (quickPanel==='calendar') quickCalendarPanel.current?.focus();
     else if (quickPanel==='timer') quickTimerPanel.current?.focus();
+    else if (quickPanel==='notes') quickNotesPanel.current?.focus();
   },[quickPanel]);
   useEffect(()=>{
     if (!quickPanel) return;
     function dismissOutside(event) {
       const path=event.composedPath();
-      const panel=quickPanel==='timer'?quickTimerPanel.current:quickCalendarPanel.current;
-      if ([panel,quickCalendarButton.current,quickTimerButton.current].some(node=>node&&path.includes(node))) return;
+      const panel={timer:quickTimerPanel,calendar:quickCalendarPanel,notes:quickNotesPanel}[quickPanel]?.current;
+      if ([panel,quickCalendarButton.current,quickTimerButton.current,quickNotesButton.current].some(node=>node&&path.includes(node))) return;
       // Dismiss without consuming the outside click or moving its focus.
       setQuickPanel(current=>current===quickPanel?null:current);
     }
@@ -91,7 +96,7 @@ export default function App() {
     return ()=>document.removeEventListener('click',dismissOutside,true);
   },[quickPanel]);
   function closeQuickPanel() {
-    const trigger=quickPanel==='timer'?quickTimerButton.current:quickCalendarButton.current;
+    const trigger={timer:quickTimerButton,calendar:quickCalendarButton,notes:quickNotesButton}[quickPanel]?.current;
     setQuickPanel(null);
     trigger?.focus();
   }
@@ -226,6 +231,16 @@ export default function App() {
     }
     handleSelectDomain('catalog');
     setToolLaunch({ ...getModule('organizer').legacyEntry, initialCalendar:true });
+  }
+
+  function openQuickNotes() {
+    setQuickPanel(null);
+    if (activeDomain==='catalog' && toolLaunch?.toolId==='organizer') {
+      setNotesRequest(value=>value+1);
+      return;
+    }
+    handleSelectDomain('catalog');
+    setToolLaunch({ ...getModule('organizer').legacyEntry, initialNotes:true });
   }
 
   const handleSelectTab = (id) => {
@@ -499,6 +514,9 @@ export default function App() {
           <CalendarDays size={20} aria-hidden="true" /><span className="lg:sr-only">日曆</span>
           {quickCalendar.reminders.length>0&&<span className="inline-flex min-w-5 items-center justify-center rounded-full bg-gold px-1 text-xs text-charcoal" aria-label={`${quickCalendar.reminders.length} 則提醒`}>{quickCalendar.reminders.length}</span>}
         </button>
+        <button type="button" ref={quickNotesButton} className={railButton} aria-label="便條提醒" aria-expanded={quickPanel==='notes'} aria-controls={quickPanel==='notes'?'quick-notes-panel':undefined} onClick={()=>setQuickPanel(current=>current==='notes'?null:'notes')}>
+          <StickyNote size={20} aria-hidden="true" /><span className="lg:sr-only">便條</span>
+        </button>
         {showDock&&<button type="button" ref={quickTimerButton} className={railButton} aria-label="快捷番茄鐘" aria-expanded={quickPanel==='timer'} onClick={()=>setQuickPanel(current=>current==='timer'?null:'timer')}>
           <Timer size={20} aria-hidden="true" /><span className="lg:sr-only">番茄鐘</span><span ref={setQuickTimerReadout} />
         </button>}
@@ -510,12 +528,19 @@ export default function App() {
         </div>
         <QuickCalendar summary={quickCalendar} onOpenCalendar={openQuickCalendar} />
       </aside>}
+      {quickPanel==='notes'&&<aside id="quick-notes-panel" aria-labelledby="quick-notes-title" ref={quickNotesPanel} tabIndex={-1} onKeyDown={closeQuickOnEscape} className={railPanel}>
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-x-2">
+          <h2 id="quick-notes-title" className="font-semibold">便條提醒</h2>
+          <button type="button" className="min-h-11 rounded-lg px-2 text-sm focus-visible:outline focus-visible:outline-gold" onClick={closeQuickPanel}>關閉快捷面板</button>
+        </div>
+        <QuickNotes summary={quickCalendar} onOpenNotes={openQuickNotes} />
+      </aside>}
       <main className="flex-1 lg:pl-20">
         {activeDomain === 'catalog' && ((CatalogTool||isArchive) ? (
           <Suspense fallback={<p role="status">載入工具…</p>}>
             {isArchive ? <ArchiveInspection onBack={() => handleOpenModule('organizer', undefined, toolLaunch?.catalogReturn)} /> : <>
               {toolLaunch?.toolId==='organizer' && hasInspectionDraft() && <div className="mx-auto max-w-3xl px-4 pt-4 sm:px-6"><button className="text-sm underline" type="button" onClick={()=>setToolLaunch(current=>({...current,toolId:'inspection-archive'}))}>開啟舊巡檢草稿</button></div>}
-              <CatalogTool key={toolLaunch?.pdfMode} initialMode={toolLaunch?.pdfMode} initialCalendar={toolLaunch?.initialCalendar} calendarRequest={calendarRequest} onBack={handleReturnToCatalog}
+              <CatalogTool key={toolLaunch?.pdfMode} initialMode={toolLaunch?.pdfMode} initialCalendar={toolLaunch?.initialCalendar} calendarRequest={calendarRequest} initialNotes={toolLaunch?.initialNotes} notesRequest={notesRequest} onBack={handleReturnToCatalog}
                 coffeeBlocked={timerActive||!!quickPanel||isImportOpen}
                 onFindCoffee={()=>{footerCoffee.current?.focus();footerCoffee.current?.scrollIntoView({block:'nearest'});}} />
             </>}

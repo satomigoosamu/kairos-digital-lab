@@ -34,22 +34,40 @@ const emptyEvent = (reminder='none', day=localDateKey()) => ({ title: '', day, t
 const defaultKey = 'kdl.organizer.defaultReminder.v1';
 const storage = () => { try { return window.localStorage; } catch { return null; } };
 
-export default function OrganizerWorkspace({ onBack, initialCalendar = false, calendarRequest = 0 }) {
+export default function OrganizerWorkspace({ onBack, initialCalendar = false, initialNotes = false, calendarRequest = 0, notesRequest = 0 }) {
   const uid = useId();
   const [initial] = useState(() => readOrganizer(storage()));
   const [data, setData] = useState(initial.data);
   const [blocked, setBlocked] = useState(initial.blocked);
   const [mode, setMode] = useState(initialCalendar ? 'calendar' : 'notes');
   const quickCalendarTab = useRef(null);
+  const quickNotesTab = useRef(null);
   const previousCalendarRequest = useRef(calendarRequest);
-  useEffect(() => { if (initialCalendar) quickCalendarTab.current?.focus(); }, [initialCalendar]);
+  const previousNotesRequest = useRef(notesRequest);
+  useEffect(() => {
+    if (initialCalendar) quickCalendarTab.current?.focus();
+    else if (initialNotes) quickNotesTab.current?.focus();
+  }, [initialCalendar, initialNotes]);
   useEffect(() => {
     if (previousCalendarRequest.current === calendarRequest) return;
     previousCalendarRequest.current = calendarRequest;
     setMode('calendar');
+    // The quick rail is a Today shortcut; don't replace an in-progress event draft.
+    const now = new Date();
+    const day = localDateKey(now);
+    setToday(day);
+    setMonth(new Date(now.getFullYear(), now.getMonth(), 1));
+    setDayFilter(day);
     setConfirm(null);
     quickCalendarTab.current?.focus();
   }, [calendarRequest]);
+  useEffect(() => {
+    if (previousNotesRequest.current === notesRequest) return;
+    previousNotesRequest.current = notesRequest;
+    setMode('notes');
+    setConfirm(null);
+    quickNotesTab.current?.focus();
+  }, [notesRequest]);
   const [note, setNote] = useState(emptyNote);
   const [noteEditorOpen, setNoteEditorOpen] = useState(() => !initial.data.notes.length);
   const focusNoteEditor = useRef(false);
@@ -83,7 +101,7 @@ export default function OrganizerWorkspace({ onBack, initialCalendar = false, ca
     try{const target=storage();if(!target)throw Error();target.setItem(defaultKey,value);setMessage('已更新新行程預設提醒。');}
     catch{setMessage('本頁已更新預設提醒，瀏覽器未能儲存設定。');}
   }
-  const [dayFilter, setDayFilter] = useState('');
+  const [dayFilter, setDayFilter] = useState(() => initialCalendar ? localDateKey() : '');
   const [agendaScope, setAgendaScope] = useState('month');
   const [message, setMessage] = useState('');
   const [confirm, setConfirm] = useState(null);
@@ -164,10 +182,16 @@ export default function OrganizerWorkspace({ onBack, initialCalendar = false, ca
   }, [data.events]);
 
   const ordered = [...data.events].sort(eventOrder);
+  const eventsByDay = new Map();
+  for (const item of ordered) {
+    const list = eventsByDay.get(item.day) ?? [];
+    list.push(item);
+    eventsByDay.set(item.day, list);
+  }
   const monthKey = localDateKey(month).slice(0, 7);
   const monthLabel = `${month.getFullYear()} 年 ${month.getMonth()+1} 月`;
   const events = dayFilter
-    ? ordered.filter(item => item.day === dayFilter)
+    ? eventsByDay.get(dayFilter) ?? []
     : agendaScope === 'month' ? ordered.filter(item => item.day.startsWith(monthKey + '-')) : ordered;
   const agendaLabel = dayFilter || (agendaScope === 'month' ? monthLabel : '所有日期');
   const agendaGroups = new Map();
@@ -323,7 +347,7 @@ export default function OrganizerWorkspace({ onBack, initialCalendar = false, ca
       {typeof onBack === 'function' && <button type="button" className={button} onClick={onBack}>返回</button>}
     </header>
     <nav aria-label="記事與行程" className="flex flex-wrap gap-2">
-      {[['notes', '記事本'], ['calendar', '日曆']].map(([id, label]) => <button key={id} ref={id==='calendar'?quickCalendarTab:undefined} type="button" className={mode === id ? primary : button} aria-pressed={mode === id} onClick={() => { setMode(id); setMessage(''); setConfirm(null); }}>{label}</button>)}
+      {[['notes', '記事本'], ['calendar', '日曆']].map(([id, label]) => <button key={id} ref={id==='calendar'?quickCalendarTab:quickNotesTab} type="button" className={mode === id ? primary : button} aria-pressed={mode === id} onClick={() => { setMode(id); setMessage(''); setConfirm(null); }}>{label}</button>)}
     </nav>
     {blocked && <p role="alert">無法讀取記事與行程，沒有覆寫原本的內容。請確認瀏覽器的網站資料設定。</p>}
     <p role="status" className={muted}>{message}</p>
@@ -364,27 +388,36 @@ export default function OrganizerWorkspace({ onBack, initialCalendar = false, ca
         </li>)}</ul> : !data.notes.length && <p className={muted + ' mt-2'}>還沒有記事。</p>}
       </section>
     </div> : <>
-      <div className="grid gap-4 md:grid-cols-2">
-        <section className={pane+' space-y-3'} aria-labelledby={`${uid}-month`}>
-          <header className="flex items-center justify-between gap-2">
-            <h2 id={`${uid}-month`} className="font-semibold">月曆</h2>
-            <button type="button" className={button} onClick={goToToday}>今天</button>
-          </header>
-            <div className="flex items-center justify-between gap-2">
+      <div className="organizer-calendar-layout">
+        <section className="organizer-month-pane" aria-labelledby={`${uid}-month`}>
+          <header className="organizer-month-header">
+            <div className="min-w-0">
+              <h2 id={`${uid}-month`} className={muted}>月曆</h2>
+              <p className="organizer-month-title">{monthLabel}</p>
+            </div>
+            <div className="flex flex-wrap gap-1.5">
               <button type="button" className={button} onClick={()=>moveMonth(-1)}>上個月</button>
-              <span className="text-sm font-semibold">{monthLabel}</span>
+              <button type="button" className={button} onClick={goToToday}>今天</button>
               <button type="button" className={button} onClick={()=>moveMonth(1)}>下個月</button>
             </div>
-            <div className="mt-2 grid grid-cols-7 gap-0.5 text-center">
-              {['日','一','二','三','四','五','六'].map(day=><span className={muted} key={day}>{day}</span>)}
-              {Array.from({length:month.getDay()},(_,i)=><span key={`blank-${i}`} aria-hidden="true" />)}
-              {dates.map((date,i)=>{
-                const total=ordered.filter(e=>e.day===date).length;
-                return <button key={date} type="button" aria-label={`${date}，${total} 個行程`} aria-current={date===today?'date':undefined} aria-pressed={dayFilter===date} onClick={()=>filterDay(date)} className="min-h-11 rounded-lg text-xs hover:bg-gold-muted focus-visible:outline focus-visible:outline-gold aria-[current=date]:font-semibold aria-[current=date]:ring-1 aria-[current=date]:ring-inset aria-[current=date]:ring-gold aria-pressed:bg-gold-muted aria-pressed:font-semibold">{i+1}{total>0&&<span className="block leading-none text-gold" aria-hidden="true">•</span>}</button>;
-              })}
-            </div>
+          </header>
+          <div className="organizer-month-grid">
+            {['一','二','三','四','五','六','日'].map(day=><span className={muted+' organizer-weekday'} key={day}>{day}</span>)}
+            {Array.from({length:(month.getDay()+6)%7},(_,i)=><span key={`blank-${i}`} aria-hidden="true" />)}
+            {dates.map((date,i)=>{
+              const entries = eventsByDay.get(date) ?? [];
+              const total = entries.length;
+              return <button key={date} type="button" aria-label={`${date}，${total} 個行程`} aria-current={date===today?'date':undefined} aria-pressed={dayFilter===date} onClick={()=>filterDay(date)} className="organizer-month-day">
+                <span className="organizer-day-number">{i+1}</span>
+                {total > 0 && <>
+                  <span className="organizer-day-count" aria-hidden="true">{total}</span>
+                  <span className="organizer-day-preview" aria-hidden="true">{entries[0].title}</span>
+                </>}
+              </button>;
+            })}
+          </div>
         </section>
-        <section className={pane+' space-y-3'} aria-labelledby={`${uid}-events`}>
+        <section className={pane+' organizer-agenda-pane space-y-3'} aria-labelledby={`${uid}-events`}>
           <header className="flex flex-wrap items-center justify-between gap-2">
             <h2 id={`${uid}-events`} ref={listHeading} tabIndex={-1} className="font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold">行程列表</h2>
             {!blocked && <button type="button" aria-controls={`${uid}-event-editor`} aria-expanded={eventEditorOpen} className={eventEditorOpen ? button : primary}
@@ -421,7 +454,7 @@ export default function OrganizerWorkspace({ onBack, initialCalendar = false, ca
           <label className="mt-2 block text-sm">依日期篩選<input type="date" className={dateInput} min="1900-01-01" max="9999-12-31" value={dayFilter} onChange={e => filterDay(e.target.value)} /></label>
           </div>
         </section>
-        {!blocked && <div className="min-w-0 space-y-3 md:col-span-2">
+        {!blocked && <div className="organizer-calendar-settings min-w-0 space-y-3">
           <form id={`${uid}-event-editor`} hidden={!eventEditorOpen} className={pane + ' space-y-3'} onSubmit={submitEvent}>
             <h2 className="font-semibold">{event.id ? '編輯行程' : '新增行程'}</h2>
             <label className="block text-sm">行程名稱<input ref={titleInput} className={input} required maxLength={LIMITS.title} value={event.title} onChange={e => changeEvent({ title: e.target.value })} /></label>
