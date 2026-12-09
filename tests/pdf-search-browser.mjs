@@ -46,7 +46,7 @@ try{
    assert.equal(await p.getByLabel(i===0?'選擇要合併的 PDF':'選擇 PDF',{exact:true}).evaluate(el=>el.multiple),i===0);
    assert.equal(await heading('PDF 頁面整理').evaluate(el=>el===document.activeElement),true);
    await button('返回模組中心').click();
-   assert.equal(await search.inputValue(),'');
+   assert.equal(await search.inputValue(),query);
   }
   await search.fill('PDF');
   await button('開啟PDF 轉圖片').waitFor();

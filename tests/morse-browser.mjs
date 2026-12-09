@@ -100,7 +100,7 @@ for(const [name,engine,site] of targets){
  });
  await run('leave entry closes playing audio and restarts clean',async p=>{
   await nav(p,'轉換');await convert(p,'HELLO MORSE LAB');await btn(p,'播放轉換結果').click();await p.waitForFunction(()=>audioProbe.notes>0);
-  await btn(p,'返回模組中心').click();await expect(p.locator('.morse')).toHaveCount(0);await expect(btn(p,'模組中心')).toBeFocused();await p.waitForFunction(()=>audioProbe.close===1);
+  await btn(p,'返回模組中心').click();await expect(p.locator('.morse')).toHaveCount(0);await expect(btn(p,'開啟摩斯電碼')).toBeFocused();await expect(p.getByRole('searchbox',{name:'搜尋工具'})).toHaveValue('Ｍｏｒｓｅ');await p.waitForFunction(()=>audioProbe.close===1);
   await open(p);await expect(p.locator('#learn')).toBeVisible();await expect(p.locator('#audio-status')).toHaveText('待命');
  });
  await run('320px eight modes and board at 390/768/1440: width fit and 48px button targets',async p=>{

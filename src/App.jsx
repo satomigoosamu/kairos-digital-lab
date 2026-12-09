@@ -57,6 +57,7 @@ export default function App() {
   const [activeDomain, setActiveDomain] = useState('study');
   const [projects, setProjects] = useState([]);
   const [toolLaunch, setToolLaunch] = useState(null);
+  const [catalogReturn, setCatalogReturn] = useState(null);
   const [morseReload, setMorseReload] = useState(0);
   const [dockEnabled,setDockEnabled] = useState(() => { try { return localStorage.getItem(FOCUS_DOCK_KEY)==='true'; } catch { return false; } });
   const [dockWarning,setDockWarning] = useState('');
@@ -116,6 +117,7 @@ export default function App() {
     document.documentElement.classList.toggle('dark',next.darkMode);
     setActiveDomain(next.activeDomain);
     setToolLaunch(null);
+    setCatalogReturn(null);
     setPreferenceWarning('');
     return true;
   }
@@ -128,15 +130,23 @@ export default function App() {
 
   const handleSelectDomain = (domainId) => {
     setToolLaunch(null);
+    setCatalogReturn(null);
     setActiveDomain(domainId);
     persistPreferences({ activeDomain: domainId });
   };
 
-  const handleOpenModule = (id, pdfMode) => {
+  const handleReturnToCatalog = () => {
+    const resume = toolLaunch?.catalogReturn ?? null;
+    handleSelectDomain('catalog');
+    setCatalogReturn(resume);
+    if (!resume) catalogButton.current?.focus();
+  };
+
+  const handleOpenModule = (id, pdfMode, resume) => {
     const module = getModule(id);
     if (!module || module.surface !== 'workspace') return;
     handleSelectDomain(module.legacyEntry.domain);
-    setToolLaunch(id === 'pdf-pages' && pdfMode ? { ...module.legacyEntry, pdfMode } : module.legacyEntry);
+    setToolLaunch({ ...module.legacyEntry, pdfMode: id === 'pdf-pages' ? pdfMode : undefined, catalogReturn: resume });
   };
 
   const handleSelectTab = (id) => {
@@ -408,18 +418,18 @@ export default function App() {
       <main className={`flex-1 ${showDock?'lg:pl-44':''}`}>
         {activeDomain === 'catalog' && ((CatalogTool||isArchive) ? (
           <Suspense fallback={<p role="status">載入工具…</p>}>
-            {isArchive ? <ArchiveInspection onBack={() => handleOpenModule('organizer')} /> : <>
-              {toolLaunch?.toolId==='organizer' && hasInspectionDraft() && <div className="mx-auto max-w-3xl px-4 pt-4 sm:px-6"><button className="text-sm underline" type="button" onClick={()=>setToolLaunch({domain:'catalog',toolId:'inspection-archive'})}>開啟舊巡檢草稿</button></div>}
-              <CatalogTool initialMode={toolLaunch?.pdfMode} onBack={() => { handleSelectDomain('catalog'); catalogButton.current?.focus(); }} />
+            {isArchive ? <ArchiveInspection onBack={() => handleOpenModule('organizer', undefined, toolLaunch?.catalogReturn)} /> : <>
+              {toolLaunch?.toolId==='organizer' && hasInspectionDraft() && <div className="mx-auto max-w-3xl px-4 pt-4 sm:px-6"><button className="text-sm underline" type="button" onClick={()=>setToolLaunch(current=>({...current,toolId:'inspection-archive'}))}>開啟舊巡檢草稿</button></div>}
+              <CatalogTool initialMode={toolLaunch?.pdfMode} onBack={handleReturnToCatalog} />
             </>}
           </Suspense>
-        ) : <ModuleCenter onOpenModule={handleOpenModule} />)}
+        ) : <ModuleCenter onOpenModule={handleOpenModule} resume={catalogReturn} />)}
         {activeDomain === 'workbench' && <Workbench onBrowseModules={() => handleSelectDomain('catalog')} onOpenModule={handleOpenModule} projectCount={projects.length} maxFreeProjects={MAX_FREE_PROJECTS} />}
         {isMorseActive && (
           <div className="mx-auto max-w-5xl px-4 py-4 sm:px-6">
             <Suspense fallback={<p role="status">載入摩斯電碼…</p>}>
               <MorseWorkspace key={morseReload} theme={darkMode ? 'dark' : 'light'}
-                onExit={() => { handleSelectDomain('catalog'); catalogButton.current?.focus(); }} onReload={() => setMorseReload(v => v + 1)} />
+                onExit={handleReturnToCatalog} onReload={() => setMorseReload(v => v + 1)} />
             </Suspense>
           </div>
         )}
