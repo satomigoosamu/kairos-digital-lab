@@ -74,6 +74,7 @@ try {
     assert.equal(await heading(id + '-保留記事').count(), 1);
 
     await btn('日曆').click();
+    await btn('新增行程').click();
     const settings = page.locator('summary').filter({ hasText: /^預設提醒設定$/ });
     const defaultReminder = label('新行程預設提醒'), eventReminder = label('提醒');
     assert.equal(await defaultReminder.isVisible(), false, 'reminder options must begin collapsed');
@@ -112,6 +113,7 @@ try {
     assert.equal(await heading(id + '-保留記事').count(), 1);
     assert.equal(await heading(id + '-刪除記事').count(), 0);
     await btn('日曆').click();
+    await btn('新增行程').click();
     assert.equal(await heading(id + '-保留行程').count(), 1);
     assert.equal(await heading(id + '-刪除行程').count(), 0);
     assert.equal(await defaultReminder.isVisible(), false);

@@ -19,7 +19,7 @@ try {
   await tool('記事本','記事本與日曆');
   await p.getByLabel('記事標題',{exact:true}).fill('合成記事');await p.getByLabel('內容',{exact:true}).fill('只留本機');await btn('儲存記事').click();
   await p.getByText('合成記事',{exact:true}).waitFor();await p.reload();await tool('記事本','記事本與日曆');await p.getByText('合成記事',{exact:true}).waitFor();
-  await btn('日曆').click();await p.getByLabel('行程名稱',{exact:true}).fill('合成行程');
+  await btn('日曆').click();await btn('新增行程').click();await p.getByLabel('行程名稱',{exact:true}).fill('合成行程');
   await p.getByLabel('日期',{exact:true}).fill('2027-03-01');await p.getByLabel('時間',{exact:true}).fill('09:30');
   await p.getByLabel('提醒',{exact:true}).selectOption('hour');await btn('儲存行程').click();
   const [ics]=await Promise.all([p.waitForEvent('download'),btn('匯出 合成行程 的行事曆檔').click()]);
