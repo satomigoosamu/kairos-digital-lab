@@ -46,10 +46,19 @@ try{
    assert.equal(new Set(shapes).size,12);assert(shapes.every(Boolean));
    assert.equal(await btn('今日').count(),0);
    assert.equal(await p.locator('input').count(),0);
-   const read=()=>p.locator('#reading-text').textContent();
+   const daily=p.locator('#letter-action'),weekly=p.locator('#week-scenes');
+   const themes=p.locator('#theme-list details');
+   const note=n=>themes.nth(n).locator('[data-sign-note]');
    await btn('牡羊座').press('Enter');
    assert.equal(await btn('牡羊座').getAttribute('aria-pressed'),'true');
-   assert.match(await read(),/十分鐘/);
+   assert.equal(await p.locator('button[data-topic]').count(),0);
+   assert.equal(await themes.count(),3);
+   assert.equal(await p.locator('#theme-list details[open]').count(),0);
+   assert.match(await daily.textContent(),/約會.*工作/);
+   const aries=await daily.textContent();
+   await go(btn('雙魚座'));
+   assert.notEqual(await daily.textContent(),aries);
+   await go(btn('牡羊座'));
    assert.equal(await p.locator('#issue-date').textContent(),'2026/12/13');
    assert.equal(await p.locator('#letter-headline').textContent(),'把時間留給自己');
    assert.equal(await p.locator('#sigil svg circle').count(),4);
@@ -60,20 +69,24 @@ try{
    await p.evaluate(()=>{window.issueTime=Date.parse('2026-12-13T16:00:00Z');window.dispatchEvent(new Event('pageshow'));});
    assert.equal(await p.locator('#issue-date').textContent(),'2026/12/14');
    assert.equal(await p.locator('#letter-headline').textContent(),'先把問題問清楚');
-   await go(btn('感情'));assert.match(await read(),/約個時間/);
-   await go(btn('本週'));assert.match(await read(),/陪伴、幫忙/);
+   assert.match(await daily.textContent(),/在乎的人.*工作/);
+   await themes.nth(1).locator('summary').press('Enter');
+   assert.equal(await note(1).isVisible(),true);
+   assert.match(await note(1).textContent(),/約個時間/);
+   await go(themes.nth(2).locator('summary'));
+   assert.equal(await p.locator('#theme-list details[open]').count(),1);
+   assert.equal(await note(1).isVisible(),false);
+   await go(btn('本週'));
+   assert.equal(await weekly.locator('li:visible').count(),3);
    assert.equal(await p.locator('#issue-date').textContent(),'2026/12/14－12/20');
-   assert.equal(await p.locator('#week-scenes:visible li').count(),3);
-   assert.match(await p.locator('#scene-start').textContent(),/一起做的小事/);
+   assert.match(await weekly.textContent(),/想見的人.*合作的人/);
+   assert.equal(await note(2).isVisible(),true);
    await go(btn('雙魚座'));
    assert.equal(await btn('牡羊座').getAttribute('aria-pressed'),'false');
    assert.equal(await btn('雙魚座').getAttribute('aria-pressed'),'true');
    assert.equal(await btn('本週').getAttribute('aria-pressed'),'true');
-   assert.equal(await btn('感情').getAttribute('aria-pressed'),'true');
-   assert.match(await read(),/想想再回覆/);
-   await go(btn('工作'));assert.match(await read(),/兩個問題/);
-   assert.match(await p.locator('#scene-start').textContent(),/完成標準/);
-   for(const item of await sign.all()){await go(item);assert.ok((await read()).length>15);}
+   assert.match(await note(2).textContent(),/兩個問題/);
+   for(const item of await sign.all()){await go(item);assert.ok((await note(2).textContent()).length>15);}
    if(process.env.ZODIAC_SHOTS&&[390,1440].includes(width)&&!wk){
     await p.screenshot({path:`${process.env.ZODIAC_SHOTS}/week-${width}.png`,fullPage:true});
     await go(btn('今日'));
@@ -81,11 +94,12 @@ try{
     await go(btn('本週'));
    }
    await p.evaluate(()=>{window.issueTime=Date.parse('2026-12-27T16:00:00Z');window.dispatchEvent(new Event('pageshow'));});
-   assert.match(await p.locator('#issue-date').textContent(),/未刊/);
-   assert.equal(await p.locator('#week-scenes').isVisible(),false);
+   assert.match(await p.locator('#reading-text').textContent(),/未刊/);
+   assert.equal(await weekly.isVisible(),false);
    await go(btn('今日'));
    assert.equal(await p.locator('#daily-letter').isVisible(),false);
-   assert.ok((await read()).length>15);
+   assert.equal(await note(2).isVisible(),true);
+   assert.equal(await p.locator('[data-edition-tip]:visible').count(),0);
    assert.equal(requests.length,requestCount,'選擇不發網路請求');
    assert(await p.evaluate(()=>document.documentElement.scrollWidth===innerWidth&&localStorage.length===0&&sessionStorage.length===0));
    await p.reload();assert.equal(await btn('今日').count(),0);

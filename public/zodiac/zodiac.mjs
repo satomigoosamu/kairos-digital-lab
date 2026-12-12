@@ -1,9 +1,9 @@
-import {signs,topics,readingFor} from './readings.mjs';
-import {editionFor,taipeiDate} from './editions.mjs';
+import {signs,readingFor,signOpening} from './readings.mjs';
+import {overviewFor,editionFor,taipeiDate} from './editions.mjs';
 
 const byId=id=>document.getElementById(id);
 const signGroup=byId('signs');
-let signId=null,topic='general',period='today';
+let signId=null,period='today';
 let lastSign=null,lastDate=null;
 const shortDate=key=>key.slice(5).replace('-', '/');
 const weekLabel=({monday,sunday})=>monday.replaceAll('-', '/')+'－'+(monday.slice(0,4)===sunday.slice(0,4)?shortDate(sunday):sunday.replaceAll('-', '/'));
@@ -64,39 +64,47 @@ function drawSign(container,sign){
  container.replaceChildren(svg);
 }
 
-const topicButtons=[...document.querySelectorAll('button[data-topic]')];
+const themes=[...document.querySelectorAll('.theme-list details')];
 const periodButtons=[...document.querySelectorAll('button[data-period]')];
 function update(){
- const result=readingFor(signId,topic,period);
+ const result=readingFor(signId,'general',period);
  if(!result)return;
  byId('controls').hidden=false;
- byId('mode').hidden=false;
  if(lastSign!==signId){
   drawConstellation(byId('sigil'),result.sign);
   lastSign=signId;
  }
  byId('reading-title').textContent=result.sign.name;
  byId('reading').dataset.element=result.sign.element;
- const edition=editionFor(topic);
+ const instant=new Date();
+ const edition=overviewFor(instant);
  lastDate=edition.date;
  const letter=period==='today'?edition.day:null;
  const scenes=period==='week'?edition.week:null;
  byId('edition-label').textContent=period==='today'?'今日星象信':'一週三幕';
- byId('mode').textContent=topics[topic];
  byId('issue-date').hidden=false;
- byId('issue-date').textContent=letter?edition.date.replaceAll('-', '/'):scenes?weekLabel(edition):'這期未刊，先讀星座手記。';
+ byId('issue-date').textContent=letter?edition.date.replaceAll('-', '/'):scenes?weekLabel(edition):'常備星座手記';
  byId('daily-letter').hidden=!letter;
  byId('week-scenes').hidden=!scenes;
- byId('sign-note').hidden=false;
- byId('sign-note').textContent=letter||scenes?`${result.sign.name}手記`:'常備星座手記';
  if(letter){
   byId('letter-headline').textContent=letter.headline;
-  byId('letter-action').textContent=letter.action;
+  byId('letter-action').textContent=signOpening(signId,period)+letter.action;
  }
- if(scenes)for(const [i,id] of ['scene-start','scene-middle','scene-end'].entries())byId(id).textContent=scenes[i];
- byId('reading-text').textContent=result.text;
+ if(scenes)for(const [i,id] of ['scene-start','scene-middle','scene-end'].entries())byId(id).textContent=(i===0?signOpening(signId,period):'')+scenes[i];
+ const overview=byId('reading-text');
+ overview.hidden=Boolean(letter||scenes);
+ overview.textContent='這期未刊，可以展開下方主題。';
+ byId('theme-list').hidden=false;
+ for(const group of themes){
+  const topic=group.dataset.topic;
+  group.querySelector('[data-sign-note]').textContent=readingFor(signId,topic,period).text;
+  const tip=group.querySelector('[data-edition-tip]');
+  const issue=editionFor(topic,instant);
+  const dated=period==='today'?issue.day?.action:issue.week&&issue.week.join('；')+'。';
+  tip.hidden=!dated;
+  tip.textContent=dated?dated:'';
+ }
  for(const [id,btn] of signButtons)btn.setAttribute('aria-pressed',String(id===signId));
- for(const btn of topicButtons)btn.setAttribute('aria-pressed',String(btn.dataset.topic===topic));
  for(const btn of periodButtons)btn.setAttribute('aria-pressed',String(btn.dataset.period===period));
 }
 for(const s of signs){
@@ -113,7 +121,6 @@ for(const s of signs){
  signButtons.set(s.id,btn);
  signGroup.append(btn);
 }
-for(const btn of topicButtons)btn.addEventListener('click',()=>{if(signId&&topic!==btn.dataset.topic){topic=btn.dataset.topic;update();}});
 for(const btn of periodButtons)btn.addEventListener('click',()=>{if(signId&&period!==btn.dataset.period){period=btn.dataset.period;update();}});
 
 // Recheck the issue when a long-lived tab crosses midnight or returns to the foreground.

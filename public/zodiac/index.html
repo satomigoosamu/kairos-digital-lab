@@ -16,7 +16,7 @@
   <div class="intro">
     <p class="kicker">KAIROS 星座手記</p>
     <h1>星座運勢</h1>
-    <p>選個星座，讀今天的信或這週的三個提醒。</p>
+    <p>選個星座，讀今天的信，或看看這週怎麼過。</p>
   </div>
   <div class="layout">
     <section class="picker" aria-labelledby="choose-title">
@@ -34,18 +34,11 @@
           <button type="button" data-period="today" aria-pressed="true">今日</button>
           <button type="button" data-period="week" aria-pressed="false">本週</button>
         </div>
-        <div class="options topics" role="group" aria-label="主題">
-          <button type="button" data-topic="general" aria-pressed="true">綜合</button>
-          <button type="button" data-topic="love" aria-pressed="false">感情</button>
-          <button type="button" data-topic="work" aria-pressed="false">工作</button>
-        </div>
       </div>
       <div class="reading-result" aria-live="polite" aria-atomic="true">
-        <p class="kicker" id="mode" hidden></p>
         <p class="issue-date" id="issue-date" hidden></p>
         <div id="daily-letter" class="daily-letter" hidden>
           <h3 id="letter-headline"></h3>
-          <p class="action-label">今天可以做一件事</p>
           <p id="letter-action"></p>
         </div>
         <ol id="week-scenes" class="week-scenes" aria-label="一週三幕" hidden>
@@ -53,9 +46,22 @@
           <li><span>週中</span><p id="scene-middle"></p></li>
           <li><span>週末</span><p id="scene-end"></p></li>
         </ol>
-        <p class="action-label" id="sign-note" hidden></p>
         <p id="reading-text">不用填生日，選好就能看。</p>
       </div>
+      <section class="theme-list" id="theme-list" aria-label="分主題看" hidden>
+        <details name="zodiac-themes" data-topic="general">
+          <summary>綜合</summary>
+          <div><p data-sign-note></p><p data-edition-tip hidden></p></div>
+        </details>
+        <details name="zodiac-themes" data-topic="love">
+          <summary>愛情</summary>
+          <div><p data-sign-note></p><p data-edition-tip hidden></p></div>
+        </details>
+        <details name="zodiac-themes" data-topic="work">
+          <summary>事業</summary>
+          <div><p data-sign-note></p><p data-edition-tip hidden></p></div>
+        </details>
+      </section>
       <p class="note">生活提醒，非星盤推算。日期以台灣時間為準。</p>
     </section>
   </div>

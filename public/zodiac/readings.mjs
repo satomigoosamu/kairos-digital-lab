@@ -94,3 +94,23 @@ export function readingFor(id,topic,period){
  if(!sign||index<0||(period!=='today'&&period!=='week'))return null;
  return {sign:sign.sign,topic,period,text:sign[period][index]};
 }
+
+// A short sign-specific opening for the combined letter.
+const openings=Object.freeze({
+ aries:['想動手就做個小開頭，不必一次做完。','這週想推進的事，挑一件就好。'],
+ taurus:['從手邊最熟悉的一件事做起。','從一個保得住的習慣開始。'],
+ gemini:['點子多的時候，先替每個想法留一行。','留點時間探索，別急著每條路都走。'],
+ cancer:['先照顧好自己的時間，再分心給別人。','把一段不用補位的時間留給自己。'],
+ leo:['有件事做得好，就找個人分享。','挑一個成果讓人看看，聽聽真實的回饋。'],
+ virgo:['先定「做到這裡就好」的標準。','把必做和加分的事分開排。'],
+ libra:['難以取捨時，先決定你最在意哪個條件。','把一個小決定定在這週，不再多加選項。'],
+ scorpio:['不想說全部，可以先說最重要的那句。','先確認哪件事值得投入心力。'],
+ sagittarius:['想換個方向，不妨先做一趟短短的試走。','留一個沒排滿的時段去試新做法。'],
+ capricorn:['手上的事排個順序，不必全靠自己扛。','把遠一點的目標拆成這週能看到的一步。'],
+ aquarius:['不同的想法不用先藏起來，找個能討論的人。','給一個不一樣的做法一次小範圍的機會。'],
+ pisces:['先把模糊的感覺說成一個具體問題。','留意什麼真的需要你回應，什麼可以等。'],
+});
+export function signOpening(id,period){
+ if(!Object.hasOwn(openings,id))return '';
+ return period==='today'?openings[id][0]:period==='week'?openings[id][1]:'';
+}

@@ -68,3 +68,19 @@ test('every scheduled day has a distinct letter and each topic has a concrete ac
  }
  assert.equal(headlines.size,16);
 });
+
+test('combined letters and scenes are dated, distinct, and sign openings cover both views',async()=>{
+ const {overviewFor}=await import('../public/zodiac/editions.mjs');
+ const {signOpening}=await import('../public/zodiac/readings.mjs');
+ const allDays=Array.from({length:16},(_,n)=>overviewFor(new Date(Date.UTC(2026,11,12+n))));
+ assert.equal(new Set(allDays.map(x=>x.day.action)).size,16);
+ assert.equal(new Set(allDays.map(x=>JSON.stringify(x.week))).size,3);
+ assert.deepEqual(overviewFor(new Date('2026-12-27T16:00:00Z')).day,null);
+ assert.deepEqual(overviewFor(new Date('2026-12-27T16:00:00Z')).week,null);
+ for(const period of ['today','week']){
+  const openings=signs.map(s=>signOpening(s.id,period));
+  assert.equal(new Set(openings).size,12);
+  assert(openings.every(Boolean));
+ }
+ assert.equal(signOpening('__proto__','today'),'');
+});
