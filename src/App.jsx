@@ -47,7 +47,6 @@ const StudyWorkspace = getModuleComponent('study');
 const MorseWorkspace = getModuleComponent('morse-lab');
 const FocusTimer = getModuleComponent('g17-focus');
 const CATALOG_TOOLS = Object.freeze({
-  tarot: getModuleComponent('tarot'),
   text: getModuleComponent('text-lab'), organizer: getModuleComponent('organizer'),
   documents: getModuleComponent('document-tools'), business: getModuleComponent('business-interest'),
   'business-fee': getModuleComponent('business-fee'),
@@ -135,6 +134,10 @@ export default function App() {
     setDarkMode(isDark);
     let followedDirectEntry = false;
     const applyDirectEntry = () => {
+      if (window.location.hash === '#tool/tarot') {
+        window.location.replace('/tarot-ink/');
+        return true;
+      }
       const entry = resolveDirectEntry(window.location.hash);
       if (!entry) {
         if (followedDirectEntry && !window.location.hash) {
@@ -220,6 +223,7 @@ export default function App() {
   const handleOpenModule = (id, pdfMode, resume) => {
     const module = getModule(id);
     if (!module || module.surface !== 'workspace') return;
+    if (id === 'tarot') { window.location.assign('/tarot-ink/'); return; }
     handleSelectDomain(module.legacyEntry.domain);
     setToolLaunch({ ...module.legacyEntry, pdfMode: id === 'pdf-pages' ? pdfMode : undefined, catalogReturn: resume });
   };

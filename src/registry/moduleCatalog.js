@@ -2,7 +2,7 @@ import { CATEGORIES, MODULES } from './moduleRegistry.js';
 import { pdfModeForSearch } from '../modules/pdfPages/pdfPageModes.mjs';
 // Shared, public descriptions only. Search never reads project or user content.
 export const MODULE_DETAILS = Object.freeze({
-  tarot: { description: '抽一張或三張塔羅牌。', keywords: '免費 塔羅 抽牌 大阿爾克那 tarot 占卜' },
+  tarot: { description: '78 張動態牌，免費抽單張或三張。', keywords: '免費 塔羅 抽牌 大阿爾克那 tarot 占卜' },
   'qr-maker': { description: '把文字或網址轉成 QR Code，下載 PNG 或 SVG。', keywords: 'QR 二維碼 QR碼 條碼 網址 產生 二維條碼' },
   'pdf-pages': { description: '合併、擷取、旋轉、刪頁、重排或加頁碼。', keywords: 'PDF 合併 拆分 分割 頁數 抽頁 PDF旋轉 轉正 掃反 方向 merge split rotate PDF刪頁 刪頁 PDF刪除 PDF加頁碼 加頁碼 頁碼 編頁 重排頁面 PDF重排 PDF頁面排序 頁面重排' },
   'pdf-compress': { description: '縮小掃描版 PDF，不用上傳。', keywords: 'PDF 壓縮 PDF壓縮 縮小 掃描 compress' },

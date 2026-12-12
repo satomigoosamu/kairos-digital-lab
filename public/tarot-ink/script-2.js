@@ -963,7 +963,7 @@ function updateMotionStatus(){
 function motion(v){running=v;card.classList.toggle('motion',v);pause.textContent=v?'暫停特效':'播放特效';updateMotionStatus();pause.setAttribute('aria-pressed',String(!v));if(!v){cancelAnimationFrame(raf);raf=0;last=0;ctx?.clearRect(0,0,W,H);}else resume();}
 let ready=Promise.resolve();
 async function toggle(){
-  if(busy||(inSpread&&shown))return;busy=true;card.dataset.busy='true';
+  if(busy||shown)return;busy=true;card.dataset.busy='true';
   try{
     if(!shown){await ready;if(!front.naturalWidth){status.textContent='樣卡載入失敗，請重新整理。';return;}}
     const move=running&&!reduce.matches&&typeof card.animate==='function';
@@ -973,13 +973,13 @@ async function toggle(){
       close=card.animate([{transform:'translateY(0) scaleX(1)'},{transform:'translateY(-5px) scaleX(.045)'}],{duration:175,easing:'cubic-bezier(.42,0,.78,.65)',fill:'forwards'});await close.finished.catch(()=>{});
     }
     shown=!shown;back.classList.toggle('off',shown);get('backmark').classList.toggle('off',shown);front.classList.toggle('off',!shown);get('caption').classList.toggle('off',!shown);
-    const label=shown?'翻回牌背':'翻開樣卡';card.setAttribute('aria-label',label);flip.textContent=label;status.textContent=shown?'已翻開：'+(front.dataset.cardName||'VI 戀人'):'已翻回牌背';
+    const label=shown?'已翻開':'翻開';card.setAttribute('aria-label',label);flip.textContent=label;status.textContent=shown?'已翻開：'+(front.dataset.cardName||'VI 戀人'):'已翻回牌背';
     if(shown)showTime=t;
     if(move){
       const open=card.animate([{transform:'translateY(-5px) scaleX(.045)'},{transform:'translateY(0) scaleX(1)'}],{duration:265,easing:'cubic-bezier(.13,.77,.32,1)'});
       close.cancel();await open.finished.catch(()=>{});
     }
-  }finally{busy=false;card.dataset.busy='false';spreadCommit();}
+  }finally{busy=false;card.dataset.busy='false';spreadCommit();singleCommit();}
 }
 const poses=[...document.querySelectorAll('[name=pose]')];
 const selectors=[...document.querySelectorAll('[data-choice]')];
@@ -1036,22 +1036,45 @@ function selectCard(id,announce=true){
  cardTitle.textContent=heading.textContent=item.name;cardIndex.textContent=['侍者','騎士','皇后','國王'].includes(item.number)?item.en:item.number+' · '+item.en;
  eyebrow.textContent=item.en+' · '+item.number;
  for(const b of selectors)b.setAttribute('aria-pressed',String(b.dataset.choice===scene));
- get('cardChoice').value=scene;
  get('upright').checked=true;syncReading();
  if(running)draw();
  if(announce)status.textContent='已選：'+item.name+'。點牌翻開。';
  return true;
 }
 for(const input of poses)input.addEventListener('change',()=>syncReading(true));
-get('cardChoice').addEventListener('change',e=>{if(!selectCard(e.target.value))get('cardChoice').value=scene;});
 new MutationObserver(()=>syncReading(true)).observe(front,{attributes:true,attributeFilter:['class']});
-get('drawRandom').addEventListener('click',()=>{
- if(busy)return;
- const pool=Object.keys(cards);const id=pool[Math.floor(Math.random()*pool.length)];
- if(!selectCard(id,false))return;
- get(Math.random()<.5?'upright':'reversed').checked=true;syncReading();
- toggle();
-});
+let singleDraw=null;
+function singleDisplay(){
+ const item=singleDraw;
+ if(!item||!selectCard(item.id,false))return;
+ get(item.pose).checked=true;
+ const redraw=get('drawRandom');redraw.hidden=!item.revealed;redraw.disabled=false;
+ if(item.revealed){
+  shown=true;showTime=t;resume();
+  back.classList.add('off');get('backmark').classList.add('off');
+  front.classList.remove('off');get('caption').classList.remove('off');
+  flip.disabled=true;flip.textContent='已翻開';
+  card.setAttribute('aria-label','已翻開：'+cards[item.id].name);
+ }else{
+  heading.textContent='免費塔羅';eyebrow.textContent='黑金墨龍';
+  card.setAttribute('aria-label','抽一張牌');flip.disabled=false;flip.textContent='抽一張';
+ }
+ get('hint').textContent='78 張動態牌。翻開前不會顯示牌名。';
+ syncReading();
+}
+function dealSingle(){
+ if(busy||inSpread)return;
+ const pool=Object.keys(cards);
+ singleDraw={id:pool[Math.floor(Math.random()*pool.length)],pose:Math.random()<.5?'upright':'reversed',revealed:false};
+ singleDisplay();
+}
+function singleCommit(){
+ if(inSpread||!shown||!singleDraw)return;
+ singleDraw.revealed=true;flip.disabled=true;flip.textContent='已翻開';
+ card.setAttribute('aria-label','已翻開：'+cards[singleDraw.id].name);
+ get('drawRandom').hidden=false;
+}
+get('drawRandom').addEventListener('click',dealSingle);
 
 const spreadPositions=[
  {name:'現況',prompt:'你現在面對的是什麼？'},
@@ -1113,12 +1136,11 @@ function setSpreadMode(v){
  get('singleMode').setAttribute('aria-pressed',String(!v));
  get('threeMode').setAttribute('aria-pressed',String(v));
  for(const input of poses)input.disabled=v;
- get('cardChoice').disabled=v;get('drawRandom').disabled=v;
+ get('drawRandom').hidden=v||!singleDraw?.revealed;get('drawRandom').disabled=v;
  if(v){
   if(spread.length)spreadDisplay(spreadIndex);else dealThree();
  }else{
-  flip.disabled=false;selectCard('lovers',false);
-  get('hint').textContent='大牌 22 張、小牌 56 張。點牌可翻面。';
+  if(singleDraw)singleDisplay();else dealSingle();
  }
 }
 function spreadCommit(){
@@ -1250,4 +1272,4 @@ card.addEventListener('pointerdown',e=>{skipClick=false;down=[e.clientX,e.client
 card.addEventListener('pointerleave',reset);card.addEventListener('pointercancel',()=>{down=null;reset();});card.addEventListener('pointerup',e=>{down=null;if(e.pointerType!=='mouse')reset();});
 pause.addEventListener('click',()=>motion(!running));
 document.addEventListener('visibilitychange',()=>{if(document.hidden){cancelAnimationFrame(raf);raf=0;last=0;}else resume();});window.addEventListener('pageshow',resume);
-selectCard('lovers',false);motion(running);
+dealSingle();motion(running);

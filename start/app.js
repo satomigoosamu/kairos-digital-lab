@@ -5,7 +5,7 @@ const tools = CATALOG_MODULES.map(tool => ({
  ...tool, section:catalogSectionFor(tool.categoryId).id, description:MODULE_DETAILS[tool.id].description,
 }));
 const byTool = new Map(tools.map(tool=>[tool.id,tool]));
-const entryLink = (id,mode) => '/#tool/'+id+(mode ? '/'+mode.id : '');
+const entryLink = (id,mode) => id==='tarot'?'/tarot-ink/':'/#tool/'+id+(mode ? '/'+mode.id : '');
 const icons={
  office:'<path d="M3 6h6l2 3h10v10H3z"/><path d="M7 12h10M7 15h7"/>',
  learning:'<path d="m2 9 10-5 10 5-10 5-10-5zM6 12v5c4 3 8 3 12 0v-5"/>',

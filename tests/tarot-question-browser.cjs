@@ -9,12 +9,13 @@ for(const width of wk?[390,844]:[320,390,1440]){
   if(u.origin!==origin||!/^\/tarot-ink\/(?:[\w.-]+|plates\/[\w.-]+)$/.test(f))return route.abort();
   return route.fulfill({path:path.resolve('dist','.'+f),headers:f.endsWith('html')?{'content-security-policy':csp}:{}});
  });
+ await p.addInitScript(()=>{Math.random=()=>0;});
  await p.goto(origin+'/tarot-ink/');
  assert(csp.includes("script-src 'self'"));await p.getByLabel('想問的事（選填）').waitFor();
  const btn=n=>p.getByRole('button',{name:n,exact:true}), go=l=>width<900?l.tap():l.click();
  const input=p.getByLabel('想問的事（選填）');
  await input.fill('我最近要不要轉職？');await go(btn('套用問題'));await go(btn('事業'));
- await p.locator('#cardChoice').selectOption('lovers');await p.locator('#card').press('Enter');await p.waitForFunction(()=>shown&&!busy);
+ assert.equal(await p.locator('#cardChoice').count(),0);await p.locator('#card').press('Enter');await p.waitForFunction(()=>shown&&!busy);
  const short=await p.locator('#questionAdvice').textContent();assert(short.includes('職缺'));assert.match(await p.locator('#questionFocus').textContent(),/7 天.*轉職/);
  assert.match(await p.locator('#questionBridge').textContent(),/取捨/);
  const sig=()=>p.locator('#card').evaluate(el=>[el.dataset.card,el.dataset.orientation,el.dataset.side]);const old=await sig();
