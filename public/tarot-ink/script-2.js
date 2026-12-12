@@ -1016,7 +1016,7 @@ function syncReading(announce=false){
  const label=key==='reversed'?'逆位':'正位';
  card.dataset.orientation=key;card.dataset.side=shown?'front':'back';
  orientationSeal.textContent=label;read.hidden=!shown;
- readTitle.textContent=label+'｜'+item[key][0];readText.textContent=item[key][1];
+ readTitle.textContent=label+'｜'+item[key][0];readText.textContent=item[key][1];reportTopic(key);renderQuestionReading();
  if(announce&&shown&&!inSpread)status.textContent='已翻開：'+item.number+' '+item.name+'，'+label;
 }
 function selectCard(id,announce=true){
@@ -1082,7 +1082,7 @@ function renderSpread(){
   btn.querySelector('.spread-pose').textContent=item.revealed?label:'';
   btn.setAttribute('aria-label',pos+'：'+(item.revealed?cards[item.id].name+'，'+label:'翻牌'));
  });
- if(spread.length) get('spreadPrompt').textContent=spreadPositions[spreadIndex].prompt;
+ if(spread.length) get('spreadPrompt').textContent=tarotTopics[topicChoice].prompts?.[spreadIndex]??spreadPositions[spreadIndex].prompt;
 }
 function spreadDisplay(i){
  const item=spread[i];
@@ -1139,6 +1139,109 @@ get('singleMode').addEventListener('click',()=>setSpreadMode(false));
 get('threeMode').addEventListener('click',()=>setSpreadMode(true));
 get('redealThree').addEventListener('click',dealThree);
 spreadButtons.forEach((btn,i)=>btn.addEventListener('click',()=>activateSpread(i)));
+
+const tarotTopics={
+ general:{label:'綜合運勢',guide:'想一件最近放不下的事。'},
+ love:{label:'愛情',guide:'帶著一個關於相處或感受的問題。',prompts:['你們目前怎麼相處？','哪個感受還沒說清楚？','你可以先怎麼開口？']},
+ work:{label:'事業',guide:'帶著一個關於工作、合作或方向的問題。',prompts:['目前工作卡在哪一步？','少了什麼資訊或資源？','今天能先做哪一步？']}
+};
+const topicCards={"fool":["想認識對方，可以先約一次輕鬆的見面，不急著替關係定義。","想試新方向，先在原職做一個小實驗，別直接押上離職或整份預算。"],"magician":["別指望對方猜到。用一句話說清楚你想一起做什麼。","拿現有人力和工具做一版小成果，帶著成品去談下一步。"],"priestess":["把你親耳聽到的話和自己猜的意思分開，再問一個你真的想知道的問題。","先向掌握原始資料的人確認關鍵條件，不急著在會議上表態。"],"empress":["選一件你們都喜歡、也都做得來的日常。照顧彼此不用犧牲自己的休息。","留固定一段時間在有成長空間的工作上，不用拿一天的產出判斷去留。"],"emperor":["確認兩人對聯絡時間或私人空間的界線，不要把你的習慣當成共同規矩。","先定誰能拍板、誰負責交付，再排時程，不讓責任模糊。"],"hierophant":["你們想要的承諾是什麼？別只按家人或朋友認為「應該」的方式走。","碰到不熟的流程先問做過的人，分清哪些是必要規範、哪些只是沿用習慣。"],"lovers":["各說出一件關係裡最看重的事，再確認有沒有一個彼此都願意的安排。","拿兩個職涯選項比較，把薪資、學習、生活節奏排出先後，再選最符合的。"],"chariot":["如果兩人的步調不同，先訂一件可以一起做的事，不要催對方追上。","把資源集中到一個交付目標，暫停兩件會和它搶時間的工作。"],"strength":["有不滿可以說，但先等自己能把感受講清楚，不需要靠壓過對方證明有理。","遇到強硬質疑，先回應最具體的一點；語氣穩住比搶著辯贏更有用。"],"hermit":["留一晚給自己，整理清楚你需要的是距離、陪伴，還是一場認真的對話。","問自己哪一類工作做完會有成就感，再用這個答案檢查下一份機會。"],"wheel":["最近相處節奏有變，可以重談聯絡方式，不用把短期起伏當成關係的結論。","環境有變時先確認交付與資源的新邊界，再決定還能承諾哪一部分。"],"justice":["各說一件希望對方做到的事，也說出自己願意承擔的部分。","用同一套交付標準比較提案或人選，不要替喜歡的方案換尺。"],"hanged":["暫停追問一下，試著用對方的說法複述問題，再確認你有沒有聽對。","若卡很久，找一位沒參與過的人看流程，請他指出第一個不清楚的環節。"],"death":["先辨認該結束的是一個舊習慣，還是你已不願維持的安排，不把牌當成分手指令。","挑一件確定要停的工作，留下交接，再把空出的時間移往新目標。"],"temperance":["挑一場都能負擔的對話，先只處理一個衝突，不必一晚談完所有舊事。","拆開做得太趕和做得太細的地方，先定一版可交付範圍，再逐步補強。"],"devil":["留意你答應是出於想要，還是怕拒絕就失去對方。可從一次小拒絕練起。","先找出讓你無法拒絕加班或追加任務的條件，再談可替換的安排。"],"tower":["剛發生意外或爭執，先讓彼此有安全和冷靜的空間，不急著在情緒裡做結論。","先保住資料和必要交付，列出受影響的人，再決定哪部分要延期或重做。"],"star":["找一次不用交代進度、也不用證明關係的相處，讓信任慢慢回來。","把遠程目標拆成一週看得見的成果，拿來檢查方向，不拿自己跟全組比較。"],"moon":["沒有把握就問清楚，不用把讀不回訊息當成對方心意的證據。","列出你已核對和還待確認的資訊；關鍵資料沒到之前，不替空白下結論。"],"sun":["把你喜歡的一個相處細節直接告訴對方，比泛泛說「都很好」更有用。","把完成的成果和幫過你的人一起寫進回報，讓功勞有清楚歸屬。"],"judgement":["回頭看你們重複卡在哪件事。這次各選一個真的願意改的做法。","用一次短復盤分清是方向錯還是流程卡，再定下不會重演的修正。"],"world":["把這段相處裡重視的事說一遍，替共同走過的階段留個明確句點。","用交付清單做最後核對，保留操作紀錄，完成後把責任完整交出去。"],"wands":["想主動約見面，就提出一個具體時間，不用等氣氛完美。","對一個想推的點子做最小版本，先換回明確反饋。"],"w02":["想像兩種相處節奏，先問對方願意試哪一種而不是替他選。","比較留在現職與探索新機會的時間成本，先做一個可回頭的嘗試。"],"w03":["約定下一次聯絡的時間，不用靠猜測等對方自己來找你。","把成果交給能使用的人，先約好回收意見的時間。"],"w04":["找理由一起慶祝一件小事，重點是兩人都覺得舒服。","交付達到約定就先收尾，邀請團隊指出哪個做法值得留下。"],"w05":["有分歧時先講結論想解決什麼，不把談話變成搶最後一句。","先寫下評選標準再比方案，讓不同意見都有同一個起點。"],"w06":["肯定對方這次實際做的一件事，不用表演給旁人看。","讓主管知道可量化成果，也同時說清團隊各自的貢獻。"],"w07":["把你要守的界線說具體，其他部分可以商量。","臨時工作擠進來時，說清楚它要取代哪一項既有優先事項。"],"w08":["有想說的就約時間聊，不用一次丟出一長串訊息催對方答完。","進展順利時先把下一個決策點送給對的人，避免資訊落差。"],"w09":["若同樣的摩擦反覆發生，先停一下談底線，不用再假裝能忍。","先照顧快燒完的工時，把能分出去的工作交給隊友。"],"w10":["不必獨自維持所有安排。這週挑一件請對方一起分攤。","把手上任務排出順序，帶著「延一項或少一項」的選擇去談。"],"w11":["興趣來了可以開口邀約；先做一件輕鬆的小事，不喊太大的承諾。","用一個小成果驗證你對新專案的熱情，避免同時答應太多。"],"w12":["遇到強烈好感，仍多看一段日常相處，再談長期承諾。","開工前定一個檢查點，別因衝太快漏掉交接和依賴。"],"w13":["把你自己的喜好講出來，不用為迎合對方縮小自己。","在會議直接提出一個你願意負責的做法，比等人點名實在。"],"w14":["邀請對方參與，不替對方決定；可以提供方向，但把選擇留下。","把成果標準說清楚，再讓負責人選方法，不接管每一步。"],"cups":["先辨認自己渴望的是被理解還是被陪伴，再說出來。","留意哪種工作讓你在意，替它找一個不影響交付的小試作。"],"c02":["各說一件期待與一件底線，找出雙方都能同意的做法。","合作前對齊目標與分工，確認資源和功勞怎麼計入。"],"c03":["不用每次都是兩人約會，找和你們相處自在的朋友一起做件小事。","在團隊交付後點名感謝具體幫忙的人，不只向上報結果。"],"c04":["不想接受邀約時，可以先說需要休息，再決定是不是對人沒有興趣。","先辨別是對工作沒興趣，還是已經過勞；兩者需要不同解法。"],"c05":["一件事讓你失望，就談那件事，不用否定整段相處。","復盤一個失手之處，也寫下還能沿用的環節，不一起丟掉。"],"c06":["分享一段讓你舒服的回憶，再問要不要用現在都喜歡的方式重做。","找出以前做得順的流程，留好處並換掉不再適用的步驟。"],"c07":["把想像的未來和實際相處分開，先確認一個你最在乎的生活習慣。","把選項縮到這週可驗證的一項，不用同時諮詢所有方向。"],"c08":["如果相處已不適合，先確認你想要的距離，再說清楚接下來怎麼聯絡。","換工作前寫下你想離開的條件，才能避免新工作又踩同一個坑。"],"c09":["做一件單純讓兩人開心的事，不必用它衡量關係夠不夠好。","先肯定一個已達成的成果，再想下一個目標是否真值得追。"],"c10":["談你理想的家庭日常時，也讓對方說他重視的是什麼。","比較哪種團隊文化讓你能穩定工作，不只看頭銜。"],"c11":["一句具體的欣賞，比先試探對方的反應更直接。","把有趣但還不成熟的想法寫成草稿，找一個人給明確建議。"],"c12":["若想表達心意，帶上一個你真的做得到的安排，不只說好聽話。","收到有吸引力的邀請，先把期限、工作內容和資源問清楚。"],"c13":["先問對方需要被聽還是需要建議；你也可以說自己今天只能陪多久。","同事來傾訴時，分清傾聽和接手工作，不用兩件一起做。"],"c14":["先說「我需要冷靜一下」，比忍到最後才突然不理人好懂。","情緒高或低都先留個緩衝，再寄出會被轉發的回覆。"],"swords":["用一句不拐彎的話說出你在乎什麼，再讓對方答覆。","把模糊的交辦改寫成可驗收的一句話，發給對方確認。"],"s02":["卡在要不要答應時，先問清楚哪一個條件會改變你的決定。","先找出少了哪個數據或權責資訊，別在兩個不完整的方案間硬選。"],"s03":["難過不用馬上被說服；先找一個能安全說出來的人。","被否決後只保留有用的回饋，不承擔對方帶情緒的評語。"],"s04":["覺得累就先約一個稍後再聊的時間，不把休息做成冷淡。","把耗腦的評估延到精神好一點，現在先整理文件和待辦。"],"s05":["如果吵贏的代價是更難相處，先決定哪一句值得收回。","遇到部門爭執，先定交付標準，不要把會議變成究責。"],"s06":["若要離開反覆消耗的對話，先安排你能休息或求助的地方。","轉職或換組前列出要交接的人、資料與期限，讓離開有落點。"],"s07":["有事可以先保留，但會影響對方決定的事別刻意漏掉。","低調推動沒問題，不過版本、權限和決策仍要讓利害關係人知道。"],"s08":["若你覺得沒得選，先試著說出一件找得到支持的具體需求。","把「不能改」拆成規定與習慣，先向負責人確認一個限制。"],"s09":["睡前先把想問的事記下來，隔天再談，不必在很累的時候追問。","停下反覆猜測，用一封確認訊息問出明確交付或標準。"],"s10":["接受一個做法已經行不通，不代表你必須今天決定整段關係。","已停的專案就寫清取消原因、保留成果和交接人，不再反覆返工。"],"s11":["與其從旁打聽，不如直接問對方一個範圍清楚的問題。","選一筆原始資料親自查，再決定要不要引用別人的摘要。"],"s12":["重要訊息按送出前先讀一次，把猜測拿掉，只留你要談的事。","方向明確時快做沒有問題，但先通知接手人和會受影響的人。"],"s13":["界線可以講得清楚，也可以不把對方標成好或壞的人。","把評語換成可指出的事實和改動，對方才知道怎麼做。"],"s14":["拿同一套界線看自己和對方，不因情緒臨時改規則。","定評估標準後照證據評分，別對熟悉的人多一套例外。"],"coins":["關係想穩下來，就提出一個兩人都方便、也能持續的小安排。","新機會先確認能學到什麼、投入多少時間，再安排第一步。"],"p02":["忙的時候先約一個可行的時間，不用靠兩邊硬撐。","兩項急事撞期，明確說哪件今天交、哪件改約。"],"p03":["一起做事時，把各自負責的部分談明，不用暗中替對方收尾。","用同一份示例交代分工和完成標準，再分頭開始。"],"p04":["想留一點自己的空間，就說明什麼是你想保留的，不以冷淡表達。","先定不能動用的工時或預算，再算你能對追加需求承諾多少。"],"p05":["感覺孤單時可以清楚提一個小請求，不等對方自行看出來。","缺時間、資源或支援就指出缺哪一項，並提一個可行替代。"],"p06":["互相照顧不用每次都等量，但若覺得有負擔，就把期待攤開談。","分配支援前問清各人需要，說明上限及哪些申請先處理。"],"p07":["觀察你們有沒有一起做出改變，不用只等一句口頭保證。","替手上的投入訂一個回看日期，用實際進度決定繼續或停。"],"p08":["挑一個平常容易忽略、但能下次做得更周到的相處細節。","今天只刻意練一個技能，留下前後兩版對照，再換下一項。"],"p09":["享受能獨處的時間，不把彼此需要空間當成疏遠。","盤點你靠自己積累的能力，拿一個具體成果說明價值。"],"p10":["談長期相處安排時，說清楚家務、金錢及照顧的分工，不只看氣氛。","把長期可用的知識整理成團隊找得到的文件，別只有你會做。"],"p11":["小承諾比大宣言更有用，先約一件你肯定做得到的事。","選一個容易維持的練習，每天重做，週末再看進步在哪。"],"p12":["做一件你能持續做到的照顧，比偶爾一次很盛大的安排更可靠。","守住一件能反覆產出成果的例行工作，再慢慢改善流程。"],"p13":["照顧別人時，先確認自己也留到休息與支持。","把人力、工具和休息排進計畫，不靠透支維持成果。"],"p14":["談共同資源時用明確的支出上限，不以金錢代替關心。","新提案除了回報也算維護成本，選能長期負擔的方案。"]};
+let topicChoice='general';
+const topicButtons=[...document.querySelectorAll('[data-topic]')];
+function reportTopic(pose){
+ const box=get('topicReading'),source=topicCards[scene],topic=tarotTopics[topicChoice];
+ box.hidden=!shown||topicChoice==='general'||!source;
+ if(!box.hidden)box.textContent=topic.label+'｜'+source[topicChoice==='love'?0:1];
+ else box.textContent='';
+}
+for(const button of topicButtons)button.addEventListener('click',()=>{
+ const id=button.dataset.topic;if(!Object.hasOwn(tarotTopics,id))return;
+ topicChoice=id;
+ for(const b of topicButtons)b.setAttribute('aria-pressed',String(b===button));
+ get('topicGuide').textContent=tarotTopics[id].guide;
+ syncReading();
+ if(inSpread)renderSpread();
+});
+
+const horizons={
+ near:{label:'近期',span:'接下來 7 天'},
+ future:{label:'未來',span:'接下來 1–3 個月'}
+};
+// High-specificity terms first. Each context answers a different practical question.
+const scenarios=[
+ ['careerChange','轉職與去留',/轉職|跳槽|離職|辭職|換工作|換公司|留職|轉行/,['寫出想離開的兩個原因，找一個目標職缺核對它是否真的能改善。','替自己設兩個檢查點：先確認職務與薪資條件，再評估拿到可靠選項後是否要離開。'],'比較現職與新選項對工時、收入、學習的實際差異。'],
+ ['interview','面試與求職',/面試|求職|應徵|履歷|錄取|找工作/,['挑一個職缺，準備一段能證明你符合要求的實例，並問清楚下一輪時程。','記下每次面試的回饋、角色條件和跟進日期，用實際訊息更新求職策略。'],'職缺寫的工作，和面談時對方描述的一樣嗎？'],
+ ['raise','升遷與薪資',/升遷|加薪|薪資|薪水|升職|談薪|轉正/,['整理一項有證據的成果，問主管升遷或調薪的標準和決定時間。','用主管同意的標準訂兩次對齊時間，記下成果，不只等年度考核。'],'先分清公司標準、主管承諾和你自己估的時間。'],
+ ['repair','關係修復',/復合|和好|冷戰|吵架|爭執|道歉|破冰/,['挑一個雙方都方便的時段，只說一件想修復的事；對方不願談時先尊重。','約定一個兩人都能遵守的相處做法，幾週後看是否真的有改變，不只聽承諾。'],'分清你想修復的是某次衝突、相處方式，還是整段關係。'],
+ ['contact','聯絡與回覆',/已讀|不回|回訊|回覆我|聯絡|失聯|冷淡|訊息/,['如果要聯絡，用一則簡短、可拒絕的訊息；給對方時間，不靠連發取得答案。','看雙方是否都會主動及回應。長期只有你維繫時，重談你需要的相處頻率。'],'把對方實際做的事，和你對沉默的猜測分開。'],
+ ['commitment','承諾與相處',/交往|告白|曖昧|結婚|同居|遠距|伴侶|在一起|感情|戀愛|分手/,['挑一件在意的相處細節直接問，留空間讓對方有不同想法。','觀察雙方是否都願意投入時間、履行約定，再談更長期的安排。'],'不要用塔羅替對方表態；用對話看彼此是否有同樣期待。'],
+ ['team','合作與分工',/同事|主管|團隊|分工|合作|夥伴|交接/,['把目前最卡的責任寫成一句話，約一次短對齊：誰做、何時交、怎麼算完成。','約定固定回顧分工的時間，記錄哪件工作反覆漏接，再調整責任。'],'確認你是需要有人做決定、補資源，還是重新說清交付。'],
+ ['project','專案與進度',/專案|工作進度|截止|交付|時程|規劃|企劃|工作/,['挑一個能驗證方向的成果，先訂交付日與不做的範圍。','拆出初稿、驗收兩個里程碑，每一關都用可見成果決定是否繼續。'],'先看真正卡住的是方向、資源，還是交付標準。'],
+ ['study','學習與考試',/考試|準備考|學習|讀書|備考|證照|課程/,['做一份短題目找出弱點，這週只集中練一類錯法。','用相同題型每隔一段時間再做一次，記錯因和進步，不只記讀了多久。'],'分清楚是不熟、容易看錯、還是做題時間不足。'],
+ ['moving','搬遷與變動',/搬家|搬遷|移居|出國|租屋|買房/,['比較兩個選項的通勤、費用與生活需求，先排一次實際查看。','用可負擔上限和生活需求篩掉不合選項，保留一個備案再決定。'],'把一次性的變動和長期承擔的條件分開。'],
+ ['resources','金錢與資源',/投資|理財|借錢|花錢|預算|買不買|金錢|賺錢/,['把必要開銷和可延後開銷分開，先確認你承擔得起的上限。','記錄收入、固定支出和風險承受範圍，到約定日期再回顧，不靠牌面決定金錢。'],'不要把解讀當成報酬預測；用能核對的數字比較選項。'],
+ ['choice','選擇與取捨',/選|要不要|該不該|該怎麼|抉擇|猶豫|比較|兩個|或是/,['把選項各寫一個不可接受的代價，先試成本最低且能回頭的一項。','寫下改變決定的條件，設一個回頭日期，用新資料而不是一時情緒評估。'],'先找出哪個答案會真的改變你的決定。']
+];
+const fallback={
+ general:['釐清情況',['寫下最想知道的一件事，再列一個本週能查清的線索。','約定一次回頭檢查的時間，用新發生的事判斷方向。'],'把已確定的事和仍在猜的事分開。'],
+ love:['相處與感受',['找一個雙方有空的時段，只談一件你在意的相處細節。','觀察你們談過的做法能不能持續幾週，再決定要不要調整關係的步調。'],'別急著猜對方的心意，先看具體言行。'],
+ work:['工作方向',['列出一個這週能做的成果，問清楚誰能給你實際回饋。','替目標設一個回顧日期，按成果、資源和意願看要不要往下走。'],'分清你要解決的是工作方向、資源，還是溝通。']
+};
+const majorAngles={
+ fool:'先做一個能回頭的小嘗試',magician:'先用手上已有的資源做出一個結果',
+ priestess:'把確定的事和直覺分開',empress:'確認你有時間和力氣長期照顧這件事',
+ emperor:'先定界線與責任',hierophant:'找一個有經驗的人問清楚規則',
+ lovers:'先比較最看重的條件，再決定取捨',chariot:'定一個共同目標，不同時推所有事情',
+ strength:'先把話說穩，再處理衝突',hermit:'先留一點不受打擾的時間想清楚',
+ wheel:'列出哪些條件已變，不沿用舊假設',justice:'用同一個標準檢查所有選項',
+ hanged:'換一個角度重看卡住的地方',death:'確認哪個舊做法不必再延續',
+ temperance:'挑一個可以慢慢調整的做法',devil:'分清楚是你想要，還是怕拒絕',
+ tower:'先保住還能掌握的安排',star:'找一件能讓你恢復步調的小事',
+ moon:'先核實最容易被猜錯的訊息',sun:'先承認已經順利的部分',
+ judgement:'用實際結果回頭檢查舊做法',world:'先收完手上那一段再往前'
+};
+const suitAngles={w:'先讓想法變成一個小行動',c:'把感受說成對方聽得懂的需求',s:'先找一項能核對的事實',p:'先確認時間、金錢和可用支援'};
+function angleFor(card){
+ if(Object.hasOwn(majorAngles,card))return majorAngles[card];
+ const suit={wands:'w',cups:'c',swords:'s',coins:'p'}[card]??(/^[wcsp][0-9]{2}$/.test(card??'')?card[0]:null);
+ return suitAngles[suit]??'先找一件能確認或能自己完成的事';
+}
+function interpretContext(question,topic,horizon,position=-1,card=null,pose='upright'){
+ const raw=Array.from(String(question??'').trim()).slice(0,120).join('');
+ const q=raw.normalize('NFKC').toLowerCase();
+ const far=horizon==='future',period=horizons[far?'future':'near'];
+ const match=scenarios.find(row=>row[2].test(q));
+ const [focus,actions,check]=match?[match[1],match[3],match[4]]:(fallback[topic]??fallback.general);
+ const action=actions[far?1:0];
+ const line=position===1?check:position===0?(far?'先記下目前的狀況，作為之後回看時的對照。':'這幾天先確認一個事實，不急著下結論。')+' '+check:action;
+ const bridge=pose==='reversed'?'這張逆位牌的提醒：做決定前，先停一下，'+angleFor(card)+'。':'這張牌的提醒：'+angleFor(card)+'。';
+ return {focus,period:period.span,line,bridge,question:raw,matched:Boolean(match)};
+}
+
+let questionText='',questionHorizon='near';
+const questionInput=get('questionInput');
+function renderQuestionReading(){
+ const box=get('questionReading');
+ box.hidden=!shown;
+ if(!shown)return;
+ const r=interpretContext(questionText,topicChoice,questionHorizon,inSpread?spreadIndex:-1,scene,card.dataset.orientation);
+ get('questionFocus').textContent=r.period+'｜'+(r.question?r.focus:'可以先做');
+ get('questionAdvice').textContent=r.line;
+ get('questionBridge').textContent=r.bridge;
+}
+function applyTarotQuestion(){
+ questionText=Array.from(questionInput.value.trim()).slice(0,120).join('');
+ get('questionStatus').textContent=questionText?'已套用問題，不換牌。':'已清除問題，不換牌。';
+ renderQuestionReading();
+}
+get('questionForm').addEventListener('submit',e=>{e.preventDefault();applyTarotQuestion();});
+get('questionClear').addEventListener('click',()=>{questionInput.value='';applyTarotQuestion();questionInput.focus();});
+for(const control of document.querySelectorAll('[data-period]'))control.addEventListener('click',()=>{
+ const id=control.dataset.period;if(!Object.hasOwn(horizons,id))return;
+ questionHorizon=id;
+ for(const button of document.querySelectorAll('[data-period]'))button.setAttribute('aria-pressed',String(control===button));
+ renderQuestionReading();
+});
 
 function steer(e){if(!running)return;const b=card.getBoundingClientRect();point=true;aimX=Math.max(-1,Math.min(1,2*(e.clientX-b.left)/b.width-1));aimY=Math.max(-1,Math.min(1,2*(e.clientY-b.top)/b.height-1));}
 function reset(){point=false;aimX=0;aimY=0;}
