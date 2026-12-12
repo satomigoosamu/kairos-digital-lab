@@ -37,3 +37,34 @@ test('the free zero-storage tool is discoverable under Fortune without replacing
  assert.equal(resolveDirectEntry('#tool/zodiac').staticPage,'/zodiac/');
  assert.equal(resolveDirectEntry('#tool/zodiac/unknown'),null);
 });
+
+test('editorial issues roll over at Taipei midnight, and weekly issues at Monday', async()=>{
+ const {editionFor}=await import('../public/zodiac/editions.mjs');
+ const on=s=>editionFor('work',new Date(s));
+ const prev=on('2026-12-13T15:59:59.999Z'),next=on('2026-12-13T16:00:00Z');
+ assert.equal(prev.date,'2026-12-13');
+ assert.equal(next.date,'2026-12-14');
+ assert.equal(prev.monday,'2026-12-07');
+ assert.equal(next.monday,'2026-12-14');
+ assert.notEqual(next.day.headline,prev.day.headline);
+ assert.notDeepEqual(next.week,prev.week);
+ assert.deepEqual(next.week,on('2026-12-17T08:00:00Z').week);
+ assert.equal(on('2026-12-27T15:59:59Z').sunday,'2026-12-27');
+ const expired=on('2026-12-27T16:00:00Z');
+ assert.equal(expired.day,null);
+ assert.equal(expired.week,null);
+ assert.equal(editionFor('unknown'),null);
+});
+
+test('every scheduled day has a distinct letter and each topic has a concrete action',async()=>{
+ const {editionFor}=await import('../public/zodiac/editions.mjs');
+ const headlines=new Set();
+ for(let i=12;i<=27;i++){
+  const instant=new Date(Date.UTC(2026,11,i));
+  const [g,l,w]=['general','love','work'].map(topic=>editionFor(topic,instant));
+  headlines.add(g.day.headline);
+  assert.equal(new Set([g,l,w].map(r=>r.day.action)).size,3);
+  for(const r of [g,l,w])assert.equal(new Set(r.week).size,3);
+ }
+ assert.equal(headlines.size,16);
+});

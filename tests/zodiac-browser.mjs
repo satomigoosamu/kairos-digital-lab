@@ -10,6 +10,14 @@ try{
  for(const width of wk?[390,844]:[320,390,1440]){
   const p=await b.newPage({...(width<900?devices['iPhone 13']:{}),viewport:{width,height:width===844?390:810},hasTouch:width<900,reducedMotion:'reduce'});
   try{
+   await p.addInitScript(()=>{
+    const system=Date;
+    window.issueTime=system.parse('2026-12-13T12:00:00Z');
+    window.Date=class extends system {
+     constructor(...args){if(args.length)super(...args);else super(window.issueTime);}
+     static now(){return window.issueTime;}
+    };
+   });
    const errors=[],outside=[],requests=[];
    p.on('pageerror',e=>errors.push(e.message));
    p.on('console',m=>{if(/Content Security Policy|Refused to|violates the following/i.test(m.text()))errors.push(m.text());});
@@ -42,8 +50,21 @@ try{
    await btn('牡羊座').press('Enter');
    assert.equal(await btn('牡羊座').getAttribute('aria-pressed'),'true');
    assert.match(await read(),/十分鐘/);
+   assert.equal(await p.locator('#issue-date').textContent(),'2026/12/13');
+   assert.equal(await p.locator('#letter-headline').textContent(),'把時間留給自己');
+   assert.equal(await p.locator('#sigil svg circle').count(),4);
+   assert.equal(await p.locator('#sigil svg path').evaluate(el=>getComputedStyle(el).animationName),'none');
+   await p.emulateMedia({reducedMotion:'no-preference'});
+   assert.equal(await p.locator('#sigil svg path').evaluate(el=>getComputedStyle(el).animationName),'trace-sign');
+   await p.emulateMedia({reducedMotion:'reduce'});
+   await p.evaluate(()=>{window.issueTime=Date.parse('2026-12-13T16:00:00Z');window.dispatchEvent(new Event('pageshow'));});
+   assert.equal(await p.locator('#issue-date').textContent(),'2026/12/14');
+   assert.equal(await p.locator('#letter-headline').textContent(),'先把問題問清楚');
    await go(btn('感情'));assert.match(await read(),/約個時間/);
    await go(btn('本週'));assert.match(await read(),/陪伴、幫忙/);
+   assert.equal(await p.locator('#issue-date').textContent(),'2026/12/14－12/20');
+   assert.equal(await p.locator('#week-scenes:visible li').count(),3);
+   assert.match(await p.locator('#scene-start').textContent(),/一起做的小事/);
    await go(btn('雙魚座'));
    assert.equal(await btn('牡羊座').getAttribute('aria-pressed'),'false');
    assert.equal(await btn('雙魚座').getAttribute('aria-pressed'),'true');
@@ -51,7 +72,20 @@ try{
    assert.equal(await btn('感情').getAttribute('aria-pressed'),'true');
    assert.match(await read(),/想想再回覆/);
    await go(btn('工作'));assert.match(await read(),/兩個問題/);
+   assert.match(await p.locator('#scene-start').textContent(),/完成標準/);
    for(const item of await sign.all()){await go(item);assert.ok((await read()).length>15);}
+   if(process.env.ZODIAC_SHOTS&&[390,1440].includes(width)&&!wk){
+    await p.screenshot({path:`${process.env.ZODIAC_SHOTS}/week-${width}.png`,fullPage:true});
+    await go(btn('今日'));
+    await p.screenshot({path:`${process.env.ZODIAC_SHOTS}/letter-${width}.png`,fullPage:true});
+    await go(btn('本週'));
+   }
+   await p.evaluate(()=>{window.issueTime=Date.parse('2026-12-27T16:00:00Z');window.dispatchEvent(new Event('pageshow'));});
+   assert.match(await p.locator('#issue-date').textContent(),/未刊/);
+   assert.equal(await p.locator('#week-scenes').isVisible(),false);
+   await go(btn('今日'));
+   assert.equal(await p.locator('#daily-letter').isVisible(),false);
+   assert.ok((await read()).length>15);
    assert.equal(requests.length,requestCount,'選擇不發網路請求');
    assert(await p.evaluate(()=>document.documentElement.scrollWidth===innerWidth&&localStorage.length===0&&sessionStorage.length===0));
    await p.reload();assert.equal(await btn('今日').count(),0);
@@ -62,7 +96,7 @@ try{
    await go(open);await p.waitForURL(origin+'/zodiac/');
    await p.goto(origin+'/#tool/zodiac');await p.waitForURL(origin+'/zodiac/');
    assert.deepEqual(outside,[]);assert.deepEqual(errors,[]);
-   console.log('PASS Zodiac',wk?'WebKit':'Chromium',width,'12 signs / 6 filters / 2 entry points / no overflow or data persistence');
+   console.log('PASS Zodiac',wk?'WebKit':'Chromium',width,'dates / all signs / period and topic / entry points / motion / no overflow or storage');
   }finally{await p.close();}
  }
 }finally{await b.close();}

@@ -1,9 +1,12 @@
 import {signs,topics,readingFor} from './readings.mjs';
+import {editionFor,taipeiDate} from './editions.mjs';
 
 const byId=id=>document.getElementById(id);
 const signGroup=byId('signs');
 let signId=null,topic='general',period='today';
-const periodLabel={today:'今日',week:'本週'};
+let lastSign=null,lastDate=null;
+const shortDate=key=>key.slice(5).replace('-', '/');
+const weekLabel=({monday,sunday})=>monday.replaceAll('-', '/')+'－'+(monday.slice(0,4)===sunday.slice(0,4)?shortDate(sunday):sunday.replaceAll('-', '/'));
 const signButtons=new Map();
 const glyphs=Object.freeze({
  aries:'M12 20c-1-5-2-12-6-12-2 0-3 2-2 4m8 8c1-5 2-12 6-12 2 0 3 2 2 4',
@@ -19,6 +22,38 @@ const glyphs=Object.freeze({
  aquarius:'m3 10 3-3 3 3 3-3 3 3 3-3 3 3M3 17l3-3 3 3 3-3 3 3 3-3 3 3',
  pisces:'M6 4c6 3 6 13 0 16M18 4c-6 3-6 13 0 16M5 12h14',
 });
+// Decorative silhouettes, not observational star maps.
+const starLines={
+ aries:[[3,15],[9,8],[15,10],[21,13]],
+ taurus:[[3,6],[10,14],[21,17],[10,14],[14,10],[21,5]],
+ gemini:[[5,20],[6,13],[7,5],[16,4],[17,12],[19,20]],
+ cancer:[[5,19],[12,12],[12,4],[12,12],[19,18]],
+ leo:[[3,16],[10,13],[16,17],[21,9],[17,4],[11,6],[10,13]],
+ virgo:[[3,17],[8,13],[10,5],[13,11],[19,8],[21,15],[13,11],[8,13],[13,20]],
+ libra:[[4,17],[9,7],[17,8],[21,16],[4,17]],
+ scorpio:[[4,6],[8,10],[12,13],[14,19],[18,21],[21,18],[19,15]],
+ sagittarius:[[3,18],[7,8],[14,9],[19,15],[14,19],[3,18],[14,9],[15,4],[19,15]],
+ capricorn:[[3,6],[8,8],[16,8],[21,5],[19,13],[12,19],[7,15],[3,6]],
+ aquarius:[[3,15],[8,11],[13,14],[15,7],[20,5],[15,7],[21,13]],
+ pisces:[[3,9],[5,5],[8,9],[5,12],[3,9],[10,15],[16,20],[18,12],[21,7],[18,4],[16,8],[18,12]],
+};
+function drawConstellation(container,sign){
+ const ns='http://www.w3.org/2000/svg';
+ const svg=document.createElementNS(ns,'svg'),path=document.createElementNS(ns,'path');
+ const points=starLines[sign.id];
+ svg.setAttribute('viewBox','0 0 24 24');
+ svg.setAttribute('focusable','false');
+ path.setAttribute('d','M'+points.map(p=>p.join(',')).join(' L'));
+ path.setAttribute('pathLength','100');
+ svg.append(path);
+ for(const point of new Set(points.map(p=>p.join(',')))){
+  const [x,y]=point.split(',');
+  const star=document.createElementNS(ns,'circle');
+  star.setAttribute('cx',x);star.setAttribute('cy',y);star.setAttribute('r','.85');
+  svg.append(star);
+ }
+ container.replaceChildren(svg);
+}
 function drawSign(container,sign){
  const ns='http://www.w3.org/2000/svg';
  const svg=document.createElementNS(ns,'svg'),path=document.createElementNS(ns,'path');
@@ -36,10 +71,29 @@ function update(){
  if(!result)return;
  byId('controls').hidden=false;
  byId('mode').hidden=false;
- drawSign(byId('sigil'),result.sign);
+ if(lastSign!==signId){
+  drawConstellation(byId('sigil'),result.sign);
+  lastSign=signId;
+ }
  byId('reading-title').textContent=result.sign.name;
  byId('reading').dataset.element=result.sign.element;
- byId('mode').textContent=periodLabel[period]+'｜'+topics[topic];
+ const edition=editionFor(topic);
+ lastDate=edition.date;
+ const letter=period==='today'?edition.day:null;
+ const scenes=period==='week'?edition.week:null;
+ byId('edition-label').textContent=period==='today'?'今日星象信':'一週三幕';
+ byId('mode').textContent=topics[topic];
+ byId('issue-date').hidden=false;
+ byId('issue-date').textContent=letter?edition.date.replaceAll('-', '/'):scenes?weekLabel(edition):'這期未刊，先讀星座手記。';
+ byId('daily-letter').hidden=!letter;
+ byId('week-scenes').hidden=!scenes;
+ byId('sign-note').hidden=false;
+ byId('sign-note').textContent=letter||scenes?`${result.sign.name}手記`:'常備星座手記';
+ if(letter){
+  byId('letter-headline').textContent=letter.headline;
+  byId('letter-action').textContent=letter.action;
+ }
+ if(scenes)for(const [i,id] of ['scene-start','scene-middle','scene-end'].entries())byId(id).textContent=scenes[i];
  byId('reading-text').textContent=result.text;
  for(const [id,btn] of signButtons)btn.setAttribute('aria-pressed',String(id===signId));
  for(const btn of topicButtons)btn.setAttribute('aria-pressed',String(btn.dataset.topic===topic));
@@ -61,3 +115,9 @@ for(const s of signs){
 }
 for(const btn of topicButtons)btn.addEventListener('click',()=>{if(signId&&topic!==btn.dataset.topic){topic=btn.dataset.topic;update();}});
 for(const btn of periodButtons)btn.addEventListener('click',()=>{if(signId&&period!==btn.dataset.period){period=btn.dataset.period;update();}});
+
+// Recheck the issue when a long-lived tab crosses midnight or returns to the foreground.
+function refreshIssue(){if(signId&&lastDate!==taipeiDate())update();}
+setInterval(refreshIssue,30000);
+window.addEventListener('pageshow',refreshIssue);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshIssue();});
