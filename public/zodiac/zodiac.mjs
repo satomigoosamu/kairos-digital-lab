@@ -1,3 +1,4 @@
+import {mountWheel} from './wheel.mjs';
 import {signs,readingFor,signOpening} from './readings.mjs';
 import {overviewFor,editionFor,taipeiDate} from './editions.mjs';
 
@@ -75,6 +76,7 @@ function update(){
   lastSign=signId;
  }
  byId('reading-title').textContent=result.sign.name;
+ byId('wheel-selection').textContent=result.sign.name;
  byId('reading').dataset.element=result.sign.element;
  const instant=new Date();
  const edition=overviewFor(instant);
@@ -104,23 +106,35 @@ function update(){
   tip.hidden=!dated;
   tip.textContent=dated?dated:'';
  }
- for(const [id,btn] of signButtons)btn.setAttribute('aria-pressed',String(id===signId));
+ for(const [id,buttons] of signButtons)for(const btn of buttons)btn.setAttribute('aria-pressed',String(id===signId));
  for(const btn of periodButtons)btn.setAttribute('aria-pressed',String(btn.dataset.period===period));
 }
-for(const s of signs){
+function makeSignButton(s,compact){
  const btn=document.createElement('button'),glyph=document.createElement('span'),name=document.createElement('span');
  btn.type='button';
  btn.dataset.element=s.element;
  btn.setAttribute('aria-pressed','false');
+ btn.setAttribute('aria-label',s.name);
  glyph.className='glyph';
  glyph.setAttribute('aria-hidden','true');
  drawSign(glyph,s);
- name.textContent=s.name;
+ name.setAttribute('aria-hidden','true');
+ name.textContent=compact?s.name.slice(0,-1):s.name;
  btn.append(glyph,name);
  btn.addEventListener('click',()=>{if(signId!==s.id){signId=s.id;update();}});
- signButtons.set(s.id,btn);
- signGroup.append(btn);
+ return btn;
 }
+for(const [i,s] of signs.entries()){
+ const wheelButton=makeSignButton(s,true),listButton=makeSignButton(s,false);
+ const pos=i*Math.PI/6-Math.PI/2;
+ wheelButton.style.setProperty('--x',(50+41*Math.cos(pos))+'%');
+ wheelButton.style.setProperty('--y',(50+41*Math.sin(pos))+'%');
+ signButtons.set(s.id,[wheelButton,listButton]);
+ signGroup.append(wheelButton);
+ byId('sign-list').append(listButton);
+}
+mountWheel(byId('star-wheel'),byId('rotate-left'),byId('rotate-right'),byId('sparkle-toggle'));
+byId('star-picker').hidden=false;
 for(const btn of periodButtons)btn.addEventListener('click',()=>{if(signId&&period!==btn.dataset.period){period=btn.dataset.period;update();}});
 
 // Recheck the issue when a long-lived tab crosses midnight or returns to the foreground.

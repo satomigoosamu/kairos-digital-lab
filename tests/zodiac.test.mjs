@@ -84,3 +84,11 @@ test('combined letters and scenes are dated, distinct, and sign openings cover b
  }
  assert.equal(signOpening('__proto__','today'),'');
 });
+
+test('wheel turn stays continuous across the angular seam',async()=>{
+ const {angleDelta}=await import('../public/zodiac/wheel.mjs');
+ assert.equal(angleDelta(179,-179),2);
+ assert.equal(angleDelta(-179,179),-2);
+ assert.equal(angleDelta(0,0),0);
+ assert.equal(angleDelta(-90,0),90);
+});

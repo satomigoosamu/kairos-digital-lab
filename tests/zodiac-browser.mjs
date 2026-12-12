@@ -45,6 +45,41 @@ try{
    const shapes=await p.locator('#signs svg path').evaluateAll(paths=>paths.map(path=>path.getAttribute('d')));
    assert.equal(new Set(shapes).size,12);assert(shapes.every(Boolean));
    assert.equal(await btn('今日').count(),0);
+   const wheel=p.locator('#star-wheel'),dial=p.locator('#signs');
+   const wheelAngle=async()=>parseFloat(await wheel.evaluate(el=>getComputedStyle(el).getPropertyValue('--wheel-angle')));
+   const spark=p.locator('.sky-star').first();
+   assert.equal(await spark.evaluate(e=>getComputedStyle(e).animationName),'none');
+   const sparkleToggle=btn('星光特效');
+   await p.emulateMedia({reducedMotion:'no-preference'});
+   await p.waitForFunction(()=>document.querySelector('#star-wheel').dataset.sparkles==='true');
+   assert.equal(await spark.evaluate(e=>getComputedStyle(e).animationName),'soft-starlight');
+   await p.emulateMedia({reducedMotion:'reduce'});
+   await p.waitForFunction(()=>document.querySelector('#star-wheel').dataset.sparkles==='false');
+   await go(sparkleToggle);
+   assert.equal(await spark.evaluate(e=>getComputedStyle(e).animationName),'soft-starlight');
+   assert.equal(await sparkleToggle.getAttribute('aria-pressed'),'true');
+   await go(sparkleToggle);
+   assert.equal(await spark.evaluate(e=>getComputedStyle(e).animationName),'none');
+   await go(btn('向右轉'));assert.equal(await wheelAngle(),30);
+   await btn('牡羊座').press('ArrowLeft');assert.equal(await wheelAngle(),0);
+   assert.equal(await btn('今日').count(),0);
+   await wheel.scrollIntoViewIfNeeded();
+   const box=await wheel.boundingBox();
+   const cx=box.x+box.width/2,cy=box.y+box.height/2,radius=box.width*.41;
+   const pt=a=>[cx+Math.cos(a)*radius,cy+Math.sin(a)*radius];
+   const start=pt(-Math.PI/2),middle=pt(-Math.PI/4),end=pt(0);
+   if(width<900&&!wk){
+    const dev=await p.context().newCDPSession(p);
+    const touch=(type,points)=>dev.send('Input.dispatchTouchEvent',{type,touchPoints:points.map(([x,y])=>({x,y}))});
+    await touch('touchStart',[start]);await touch('touchMove',[middle]);await touch('touchMove',[end]);await touch('touchEnd',[]);
+    await dev.detach();
+   }else{
+    await p.mouse.move(...start);await p.mouse.down();await p.mouse.move(...middle,{steps:4});await p.mouse.move(...end,{steps:4});await p.mouse.up();
+   }
+   assert.ok(Math.abs(await wheelAngle()-90)<5,'drag actually turns the dial');
+   assert.equal(await btn('今日').count(),0,'drag from a sign must not select it');
+   assert(await dial.locator('button').evaluateAll(es=>es.every(e=>{const r=e.getBoundingClientRect();return r.width>=43&&r.height>=43&&r.left>=0&&r.right<=innerWidth;})));
+   assert(await p.evaluate(()=>document.documentElement.scrollWidth===innerWidth));
    assert.equal(await p.locator('input').count(),0);
    const daily=p.locator('#letter-action'),weekly=p.locator('#week-scenes');
    const themes=p.locator('#theme-list details');
@@ -100,6 +135,15 @@ try{
    assert.equal(await p.locator('#daily-letter').isVisible(),false);
    assert.equal(await note(2).isVisible(),true);
    assert.equal(await p.locator('[data-edition-tip]:visible').count(),0);
+   await go(p.locator('.sign-index summary'));
+   const list=p.getByRole('group',{name:'星座清單'});
+   assert.equal(await list.getByRole('button').count(),12);
+   const taurus=list.getByRole('button',{name:'金牛座',exact:true});
+   await go(taurus);
+   assert.equal(await taurus.getAttribute('aria-pressed'),'true');
+   assert.equal(await p.locator('#signs button[aria-label="金牛座"]').getAttribute('aria-pressed'),'true');
+   assert.equal(await p.locator('#wheel-selection').textContent(),'金牛座');
+   await go(p.locator('.sign-index summary'));
    assert.equal(requests.length,requestCount,'選擇不發網路請求');
    assert(await p.evaluate(()=>document.documentElement.scrollWidth===innerWidth&&localStorage.length===0&&sessionStorage.length===0));
    await p.reload();assert.equal(await btn('今日').count(),0);

@@ -66,3 +66,42 @@ h2{font-size:1.12rem;line-height:1.3}
 .theme-list summary:focus-visible{outline:2px solid #ffe1a3;outline-offset:-2px}
 .theme-list details>div{padding:0 0 12px;font-size:.92rem;color:var(--dim)}
 .theme-list [data-edition-tip]{margin-top:7px}
+#star-picker{margin-top:4px}
+#wheel-hint{color:var(--dim);font-size:.85rem}
+.star-wheel{--wheel-angle:0deg;position:relative;width:min(100%,364px);aspect-ratio:1;margin:12px auto 0;border-radius:50%;background:radial-gradient(circle,#302920 0,#241f25 27%,#1d1e26 65%,#262128 100%);touch-action:none;user-select:none;cursor:grab}
+.star-wheel[data-dragging],.star-wheel[data-dragging] button{cursor:grabbing}
+.star-field{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;color:#dbb878}
+.wheel-rim{fill:none;stroke:currentColor;stroke-opacity:.43;stroke-width:1}
+.wheel-rim.inner{stroke-opacity:.27;stroke-dasharray:2 5}
+.wheel-rim.center{stroke-opacity:.21;stroke-dasharray:1 5}
+.wheel-marks{fill:none;stroke:currentColor;stroke-width:.8;stroke-opacity:.41}
+.sky-threads{fill:none;stroke:currentColor;stroke-width:.65;stroke-opacity:.29}
+.sky-star{fill:#fce6b5;opacity:.71}
+.wheel-center{position:absolute;inset:33%;display:grid;align-content:center;justify-items:center;pointer-events:none;color:var(--gold);font-size:.78rem;letter-spacing:.09em}
+.wheel-center-mark{color:#e9c583;font-size:1.6rem;line-height:1.04;margin-bottom:4px}
+#signs.wheel-dial{position:absolute;inset:0;display:block;margin:0;transform:rotate(var(--wheel-angle));transition:transform 240ms ease-out}
+#signs.wheel-dial button{position:absolute;left:var(--x);top:var(--y);width:44px;height:44px;min-height:44px;border-radius:50%;padding:0;border-color:#867158;background:#28252b;font-size:.65rem;transform:translate(-50%,-50%) rotate(calc(0deg - var(--wheel-angle)));transition:transform 240ms ease-out,background-color 140ms}
+#signs.wheel-dial button:focus-visible{z-index:1}
+#signs.wheel-dial button[aria-pressed=true]{background:#423629;border-color:var(--gold)}
+#signs.wheel-dial .glyph svg{width:17px;height:17px;margin-bottom:1px}
+.star-wheel[data-dragging] #signs,.star-wheel[data-dragging] #signs button{transition:none}
+.wheel-tools{display:grid;grid-template-columns:44px 1fr 44px;align-items:start;margin-top:10px;gap:7px;text-align:center}
+.wheel-control{height:44px;border:1px solid var(--edge);background:#28252b;border-radius:50%;color:var(--gold);font-size:1.25rem;cursor:pointer}
+.sign-index{min-width:0}
+.sign-index summary{display:grid;align-content:center;min-height:44px;cursor:pointer;color:var(--dim);font-size:.82rem;text-underline-offset:3px;text-decoration:underline}
+.sign-index summary::-webkit-details-marker{display:none}
+.sign-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:4px}
+.sign-list button{display:flex;align-items:center;justify-content:center;gap:3px;font-size:.72rem;min-height:44px;border:1px solid var(--edge);border-radius:8px;background:#27252a;padding:2px;cursor:pointer}
+.sign-list button[aria-pressed=true]{background:#3d332a;border-color:var(--gold)}
+.sign-list .glyph svg{width:15px;height:15px}
+.sign-index summary:focus-visible{outline:2px solid #ffe1a3;outline-offset:2px}
+.star-wheel[data-sparkles=true] .sky-star{animation:soft-starlight 5.8s ease-in-out infinite}
+.star-wheel[data-sparkles=true] .sky-star:nth-of-type(3n+1){animation-delay:-2.6s;animation-duration:7s}
+.star-wheel[data-sparkles=true] .sky-star:nth-of-type(3n+2){animation-delay:-1.6s;animation-duration:4.4s}
+@keyframes soft-starlight{0%,100%{opacity:.28}50%{opacity:.96}}
+.picker-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.sparkle-toggle{width:44px;height:44px;border:1px solid var(--edge);border-radius:50%;background:#28252b;color:var(--dim);font-size:1.05rem;cursor:pointer}
+.sparkle-toggle[aria-pressed=true]{color:#ffe2a6;border-color:#987c4d;background:#362c24}
+@media(prefers-reduced-motion:reduce){#signs.wheel-dial{transition:none}}
+.star-wheel{overflow:hidden}
+#signs.wheel-dial button:focus-visible{outline-offset:-4px}
