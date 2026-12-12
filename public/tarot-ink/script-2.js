@@ -1106,6 +1106,7 @@ function renderSpread(){
   btn.setAttribute('aria-label',pos+'：'+(item.revealed?cards[item.id].name+'，'+label:'翻牌'));
  });
  if(spread.length) get('spreadPrompt').textContent=tarotTopics[topicChoice].prompts?.[spreadIndex]??spreadPositions[spreadIndex].prompt;
+ renderSpreadSummary();
 }
 function spreadDisplay(i){
  const item=spread[i];
@@ -1245,6 +1246,7 @@ const questionInput=get('questionInput');
 function renderQuestionReading(){
  const box=get('questionReading');
  box.hidden=!shown;
+ renderSpreadSummary();
  if(!shown)return;
  const r=interpretContext(questionText,topicChoice,questionHorizon,inSpread?spreadIndex:-1,scene,card.dataset.orientation);
  get('questionFocus').textContent=r.period+'｜'+(r.question?r.focus:'可以先做');
@@ -1264,6 +1266,42 @@ for(const control of document.querySelectorAll('[data-period]'))control.addEvent
  for(const button of document.querySelectorAll('[data-period]'))button.setAttribute('aria-pressed',String(control===button));
  renderQuestionReading();
 });
+
+// Treat positions as fixed. The order in which they were revealed does not affect the summary.
+function summarizeSpread(hand,deck,question,topic,horizon){
+ if(!Array.isArray(hand)||hand.length!==3||!hand.every(x=>x.revealed))return null;
+ if(new Set(hand.map(x=>x.id)).size!==3)return null;
+ const view=hand.map(x=>{
+  const item=Object.hasOwn(deck,x.id)?deck[x.id]:null;
+  if(!item||!['upright','reversed'].includes(x.pose))return null;
+  return {name:item.name,clue:item[x.pose]?.[0],pose:x.pose,id:x.id};
+ });
+ if(view.some(x=>!x?.clue))return null;
+ const [now,blind,step]=view;
+ const context=interpretContext(question,topic,horizon,2,step.id,step.pose);
+ const heading=context.question?context.period+'｜'+context.focus:context.period;
+ const first=now.pose==='reversed'?'先整理這個卡點':'先看目前能掌握的部分';
+ const check=blind.pose==='reversed'?'再核對還沒說清的地方':'再看一眼可能忽略的地方';
+ const focus=first+'：「'+now.clue+'」。'+check+'：「'+blind.clue+'」。';
+ const action=step.pose==='reversed'?'先找證據，不急著下決定。'+context.line:context.line;
+ return {heading,focus,action,step:'《'+step.name+'》'+(step.pose==='reversed'?'逆位':'正位')+'｜'+step.clue};
+}
+function renderSpreadSummary(){
+ const box=get('spreadSummary');
+ const result=inSpread?summarizeSpread(spread,cards,questionText,topicChoice,questionHorizon):null;
+ const fields=[
+  ['spreadSummaryPeriod',result?.heading],
+  ['spreadSummaryFocus',result?.focus],
+  ['spreadSummaryStep',result?.step],
+  ['spreadSummaryAction',result?.action],
+ ];
+ if(!result)box.hidden=true;
+ for(const [id,value] of fields){
+  const node=get(id), next=value??'';
+  if(node.textContent!==next)node.textContent=next;
+ }
+ if(result)box.hidden=false;
+}
 
 function steer(e){if(!running)return;const b=card.getBoundingClientRect();point=true;aimX=Math.max(-1,Math.min(1,2*(e.clientX-b.left)/b.width-1));aimY=Math.max(-1,Math.min(1,2*(e.clientY-b.top)/b.height-1));}
 function reset(){point=false;aimX=0;aimY=0;}

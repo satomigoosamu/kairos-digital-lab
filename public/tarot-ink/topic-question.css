@@ -19,3 +19,10 @@
 .question-box .question-note,.question-box #questionStatus{color:#d2c2a4;font-size:.78rem;margin:6px 0 0}
 #questionReading{margin-top:10px;border-top:1px solid #5b4933;padding-top:10px}
 #questionReading h3{font-size:.88rem;margin:0 0 6px;color:#eac68d}
+.spread-summary{margin:12px 0 0;border:1px solid #826842;border-radius:10px;padding:11px 12px;text-align:left;background:#221a14;color:#f5e8d1}
+.spread-summary h2{font-size:1.04rem;margin:0 0 6px}
+.spread-summary p{margin:5px 0;font-size:.88rem;line-height:1.5;overflow-wrap:anywhere}
+.spread-summary .summary-period{color:#e3c38a;font-size:.8rem}
+.spread-summary .summary-action{border-top:1px solid #605030;padding-top:7px}
+.spread-summary .summary-step{color:#d9c39d;font-size:.8rem}
+.spread-summary[hidden]{display:none}
