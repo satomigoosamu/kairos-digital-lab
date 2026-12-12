@@ -1301,7 +1301,24 @@ function renderSpreadSummary(){
   if(node.textContent!==next)node.textContent=next;
  }
  if(result)box.hidden=false;
+ get('jumpReading').hidden=!(inSpread&&shown&&spread[spreadIndex]?.revealed);
+ get('backToSpread').hidden=get('jumpReading').hidden;
+ get('jumpSummary').hidden=!result;
 }
+function bringIntoView(target,scrollTarget=target){
+ if(!target||!scrollTarget||!target.getClientRects().length)return;
+ scrollTarget.scrollIntoView({block:'start',behavior:'instant'});
+ target.focus({preventScroll:true});
+}
+get('jumpReading').addEventListener('click',()=>{
+ if(!get('jumpReading').hidden)bringIntoView(readTitle);
+});
+get('jumpSummary').addEventListener('click',()=>{
+ if(!get('jumpSummary').hidden)bringIntoView(get('spreadSummaryTitle'));
+});
+get('backToSpread').addEventListener('click',()=>{
+ if(!get('backToSpread').hidden)bringIntoView(spreadButtons[spreadIndex],spreadSection);
+});
 
 function steer(e){if(!running)return;const b=card.getBoundingClientRect();point=true;aimX=Math.max(-1,Math.min(1,2*(e.clientX-b.left)/b.width-1));aimY=Math.max(-1,Math.min(1,2*(e.clientY-b.top)/b.height-1));}
 function reset(){point=false;aimX=0;aimY=0;}
