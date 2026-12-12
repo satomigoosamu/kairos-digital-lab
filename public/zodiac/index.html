@@ -28,12 +28,33 @@
         <p id="wheel-hint">拖動星盤，點星座讀運勢。</p>
         <div class="star-wheel" id="star-wheel">
           <svg class="star-field" viewBox="0 0 360 360" aria-hidden="true" focusable="false">
+            <defs>
+              <radialGradient id="stardust-haze">
+                <stop stop-color="#a581ae" stop-opacity=".31"/>
+                <stop offset=".55" stop-color="#71648f" stop-opacity=".17"/>
+                <stop offset="1" stop-color="#71648f" stop-opacity="0"/>
+              </radialGradient>
+              <linearGradient id="comet-tail">
+                <stop stop-color="#c1b1e6" stop-opacity="0"/>
+                <stop offset=".63" stop-color="#e3bc80" stop-opacity=".45"/>
+                <stop offset="1" stop-color="#fff0ce"/>
+              </linearGradient>
+            </defs>
+            <ellipse class="sky-haze" cx="180" cy="170" rx="134" ry="85" fill="url(#stardust-haze)"/>
             <circle class="wheel-rim" cx="180" cy="180" r="179"/>
             <circle class="wheel-rim inner" cx="180" cy="180" r="126"/>
             <circle class="wheel-rim center" cx="180" cy="180" r="63"/>
+            <g class="wheel-engraving">
             <path class="wheel-marks" d="M351.0 180.0L358.0 180.0M354.3 195.3L357.3 195.5M352.3 210.4L355.3 210.9M349.0 225.3L351.9 226.1M344.4 239.9L347.3 240.9M338.6 254.0L341.3 255.2M328.1 265.5L334.2 269.0M323.4 280.4L325.8 282.1M314.1 292.5L316.4 294.4M303.7 303.7L305.9 305.9M292.5 314.1L294.4 316.4M280.4 323.4L282.1 325.8M265.5 328.1L269.0 334.2M254.0 338.6L255.2 341.3M239.9 344.4L240.9 347.3M225.3 349.0L226.1 351.9M210.4 352.3L210.9 355.3M195.3 354.3L195.5 357.3M180.0 351.0L180.0 358.0M164.7 354.3L164.5 357.3M149.6 352.3L149.1 355.3M134.7 349.0L133.9 351.9M120.1 344.4L119.1 347.3M106.0 338.6L104.8 341.3M94.5 328.1L91.0 334.2M79.6 323.4L77.9 325.8M67.5 314.1L65.6 316.4M56.3 303.7L54.1 305.9M45.9 292.5L43.6 294.4M36.6 280.4L34.2 282.1M31.9 265.5L25.8 269.0M21.4 254.0L18.7 255.2M15.6 239.9L12.7 240.9M11.0 225.3L8.1 226.1M7.7 210.4L4.7 210.9M5.7 195.3L2.7 195.5M9.0 180.0L2.0 180.0M5.7 164.7L2.7 164.5M7.7 149.6L4.7 149.1M11.0 134.7L8.1 133.9M15.6 120.1L12.7 119.1M21.4 106.0L18.7 104.8M31.9 94.5L25.8 91.0M36.6 79.6L34.2 77.9M45.9 67.5L43.6 65.6M56.3 56.3L54.1 54.1M67.5 45.9L65.6 43.6M79.6 36.6L77.9 34.2M94.5 31.9L91.0 25.8M106.0 21.4L104.8 18.7M120.1 15.6L119.1 12.7M134.7 11.0L133.9 8.1M149.6 7.7L149.1 4.7M164.7 5.7L164.5 2.7M180.0 9.0L180.0 2.0M195.3 5.7L195.5 2.7M210.4 7.7L210.9 4.7M225.3 11.0L226.1 8.1M239.9 15.6L240.9 12.7M254.0 21.4L255.2 18.7M265.5 31.9L269.0 25.8M280.4 36.6L282.1 34.2M292.5 45.9L294.4 43.6M303.7 56.3L305.9 54.1M314.1 67.5L316.4 65.6M323.4 79.6L325.8 77.9M328.1 94.5L334.2 91.0M338.6 106.0L341.3 104.8M344.4 120.1L347.3 119.1M349.0 134.7L351.9 133.9M352.3 149.6L355.3 149.1M354.3 164.7L357.3 164.5"/>
+              <path class="wheel-cardinals" d="M180 4l4 8-4 8-4-8zM356 180l-8 4-8-4 8-4zM180 356l-4-8 4-8 4 8zM4 180l8-4 8 4-8 4z"/>
+            </g>
             <path class="sky-threads" d="M88 110 171 84 246 92 278 158M75 188 108 256 164 274 255 252M133 157 203 118 219 213 150 230M180 153q4 22 26 27-22 4-26 27-4-23-26-27 22-5 26-27Z"/>
             <circle class="sky-star" cx="88" cy="110" r="1.7"/><circle class="sky-star" cx="246" cy="92" r="2"/><circle class="sky-star" cx="108" cy="256" r="2.5"/><circle class="sky-star" cx="255" cy="252" r="1.5"/><circle class="sky-star" cx="203" cy="118" r="1.4"/><circle class="sky-star" cx="133" cy="157" r="1.7"/><circle class="sky-star" cx="219" cy="213" r="2"/><circle class="sky-star" cx="150" cy="230" r="1.2"/><circle class="sky-star" cx="171" cy="84" r="1.8"/><circle class="sky-star" cx="278" cy="158" r="1.5"/><circle class="sky-star" cx="75" cy="188" r="1.6"/><circle class="sky-star" cx="164" cy="274" r="1.8"/>
+            <g class="sky-dust"><circle cx="106" cy="145" r="0.65"/><circle cx="101" cy="181" r="1"/><circle cx="121" cy="195" r="0.8"/><circle cx="129" cy="94" r="0.65"/><circle cx="146" cy="112" r="1"/><circle cx="159" cy="135" r="0.8"/><circle cx="179" cy="117" r="0.65"/><circle cx="192" cy="93" r="1"/><circle cx="225" cy="105" r="0.8"/><circle cx="237" cy="144" r="0.65"/><circle cx="248" cy="157" r="1"/><circle cx="265" cy="193" r="0.8"/><circle cx="244" cy="214" r="0.65"/><circle cx="224" cy="247" r="1"/><circle cx="197" cy="244" r="0.8"/><circle cx="188" cy="266" r="0.65"/><circle cx="147" cy="253" r="1"/><circle cx="122" cy="235" r="0.8"/><circle cx="145" cy="210" r="0.65"/><circle cx="211" cy="154" r="1"/></g>
+            <g transform="translate(108 256)"><path class="sky-glint" d="M0 -5Q1 -1 4 0Q1 1 0 5Q-1 1 -4 0Q-1 -1 0 -5Z"/></g>
+            <g transform="translate(246 92)"><path class="sky-glint sky-glint-late" d="M0 -5Q1 -1 4 0Q1 1 0 5Q-1 1 -4 0Q-1 -1 0 -5Z"/></g>
+            <g transform="translate(98 95)"><g class="sky-comet"><path d="M-40 0Q-17 -.7 -2 -1.5L0 0l-2 1.5Q-17 .7 -40 0Z" fill="url(#comet-tail)"/><circle r="1.55" fill="#fff1c9"/></g></g>
+            <g transform="translate(191 222)"><g class="sky-comet sky-comet-late"><path d="M-40 0Q-17 -.7 -2 -1.5L0 0l-2 1.5Q-17 .7 -40 0Z" fill="url(#comet-tail)"/><circle r="1.55" fill="#fff1c9"/></g></g>
           </svg>
           <div class="wheel-center" aria-hidden="true">
             <span class="wheel-center-mark">✧</span>
