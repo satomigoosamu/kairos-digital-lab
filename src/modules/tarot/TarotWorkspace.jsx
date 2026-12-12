@@ -43,6 +43,10 @@ export default function TarotWorkspace({onBack}){
    <div><h1 className="text-2xl font-bold">免費塔羅</h1><p className="mt-1 text-sm text-slateink dark:text-zinc-400">抽一張想想今天，或用三張牌換個角度看一件事。</p></div>
    {onBack&&<button type="button" onClick={onBack} className={control+' inline-flex items-center gap-2 border border-zinc-300 dark:border-zinc-700'}><ArrowLeft aria-hidden="true" size={16}/>返回模組中心</button>}
   </header>
+  <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-zinc-300 px-3 py-2 dark:border-zinc-700">
+   <div><p className="font-semibold">黑金動態牌組</p><p className="text-sm text-slateink dark:text-zinc-400">78 張牌，支援單張與三張牌陣。</p></div>
+   <a className={control+' inline-flex items-center gap-2 border border-zinc-300 dark:border-zinc-700'} href="/tarot-ink/"><WandSparkles size={16} aria-hidden="true"/>開啟動態牌組</a>
+  </div>
   <div className="kdl-tarot-table">
    <div className="kdl-tarot-top">
     <div className="kdl-tarot-switch" role="group" aria-label="抽牌方式">

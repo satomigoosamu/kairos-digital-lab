@@ -1,0 +1,16 @@
+.poses{margin:0;padding:0;display:flex;gap:7px;border:0}
+.poses legend{color:#c4b89d;font-size:.81rem;margin-bottom:8px;padding:0}
+.poses input{position:absolute;opacity:0;width:1px;height:1px;margin:0}
+.poses label{display:inline-grid;place-items:center;padding:5px 19px;min-height:44px;border:1px solid #9a8353;border-radius:7px;color:#e5d6b9;cursor:pointer}
+.poses input:checked+label{background:#363025;border-color:#dec086;color:#fff0ca;font-weight:600}
+.poses input:focus-visible+label{outline:2px solid #f0d58b;outline-offset:3px}
+.orientation-seal{display:none;position:absolute;z-index:5;right:8%;top:6%;border:1px solid #e8c792;border-radius:5px;background:#282018;color:#ffe8bb;padding:4px 8px;font:600 clamp(.73rem,2.8vw,.88rem) system-ui;line-height:1.2;pointer-events:none}
+.face:has(#front:not(.off)) .orientation-seal{display:inline-block}
+#card[data-orientation=reversed] .orientation-seal{background:#562f29;border-color:#d19a78;color:#ffe8d4}
+#card[data-orientation=reversed] #front{clip-path:inset(2% 2.8% 11.4%);transform-origin:50% 45.3%;transform:rotate(180deg)}
+#card[data-orientation=reversed]:has(#front:not(.off)) #fx{clip-path:inset(3.65% 5% 12.65%);transform-origin:50% 45.5%;transform:rotate(180deg)}
+.reading{width:min(100%,365px);background:#211c17;border:1px solid #9a83536b;border-radius:10px;padding:12px 15px;color:#efe0c4}
+.reading h2{margin:0 0 5px;font-size:1rem;color:#fff0ca}
+.reading p{margin:0;font-size:.9rem;line-height:1.56}
+.sample-home{color:#dcc499;font-size:.85rem;text-underline-offset:3px}
+@media(max-width:650px){.poses{justify-content:center}.poses legend{margin-inline:auto}.reading{width:min(100%,310px);text-align:left}}

@@ -1,0 +1,13 @@
+.select-cards{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 15px}
+.select-cards button{min-height:44px;min-width:91px;font:inherit;color:#e5d6b9;border:1px solid #887553;border-radius:7px;background:#1f1b16;padding:7px 13px;cursor:pointer}
+.select-cards button[aria-pressed=true]{color:#fff1d2;background:#413526;border-color:#dec086}
+.controls button:disabled{opacity:.55;cursor:default}
+@media(max-width:650px){.select-cards{justify-content:center;margin:8px 0 10px}.copy .hint{margin-top:6px}.stage{gap:10px}.card{width:min(100%,41svh,310px)}}
+@media(max-width:360px){.controls button{font-size:.86rem;padding-inline:9px}}
+.select-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));max-width:380px}
+.select-cards button{min-width:0;padding-inline:6px;white-space:nowrap}
+.face::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:2;opacity:0}
+[data-new-art=true][data-side=front] .face::after{opacity:1;background:linear-gradient(0deg,#100f10 1.7%,#100f10 6%,#100f10ed 9%,transparent 16%)}
+@media(max-width:650px){.select-cards{margin:8px auto 10px;width:min(100%,330px)}}
+@media(max-width:360px){.select-cards button{font-size:.86rem}}
+.deck-label{font-size:.81rem;display:block;color:#c4b89d;margin:0 0 6px}.deck-choice{display:block;width:min(100%,250px);font:inherit;color:#f7e7c9;background:#211b15;border:1px solid #90784d;border-radius:7px;min-height:44px;padding:7px 10px;margin-bottom:15px}.deck-choice:focus-visible{outline:2px solid #dec086;outline-offset:3px}@media(max-width:650px){.deck-choice{margin:0 auto 10px;width:min(100%,260px)}}
