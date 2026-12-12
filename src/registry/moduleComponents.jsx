@@ -36,7 +36,7 @@ export function getModuleComponent(id) {
   if (!getModule(id) || !components[id]) throw new Error(`Unknown module: ${id}`);
   return components[id];
 }
-for (const m of MODULES) getModuleComponent(m.id);
-export const toolsForDomain = domain => modulesForDomain(domain).map(m => ({
+for (const m of MODULES) if (!m.staticPage) getModuleComponent(m.id);
+export const toolsForDomain = domain => modulesForDomain(domain).filter(m => !m.staticPage).map(m => ({
   id: m.legacyEntry.toolId, moduleId: m.id, label: m.label, Component: getModuleComponent(m.id),
 }));

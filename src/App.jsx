@@ -139,6 +139,10 @@ export default function App() {
         return true;
       }
       const entry = resolveDirectEntry(window.location.hash);
+      if (entry?.staticPage) {
+        window.location.replace(entry.staticPage);
+        return true;
+      }
       if (!entry) {
         if (followedDirectEntry && !window.location.hash) {
           followedDirectEntry = false;
@@ -224,6 +228,7 @@ export default function App() {
     const module = getModule(id);
     if (!module || module.surface !== 'workspace') return;
     if (id === 'tarot') { window.location.assign('/tarot-ink/'); return; }
+    if (module.staticPage) { window.location.assign(module.staticPage); return; }
     handleSelectDomain(module.legacyEntry.domain);
     setToolLaunch({ ...module.legacyEntry, pdfMode: id === 'pdf-pages' ? pdfMode : undefined, catalogReturn: resume });
   };

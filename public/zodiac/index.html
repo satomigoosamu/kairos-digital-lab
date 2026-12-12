@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="選你的星座，看今天或這週的生活、感情和工作提醒。免費，不用輸入生日。">
+<title>星座運勢｜Kairos Digital Lab</title>
+<link rel="stylesheet" href="./zodiac.css">
+</head>
+<body>
+<header class="top">
+  <a class="wordmark" href="/">KAIROS <span>/</span> DIGITAL LAB</a>
+  <a class="return" href="/#category/fortune">返回命理與占卜</a>
+</header>
+<main>
+  <div class="intro">
+    <p class="kicker">KAIROS 星座手記</p>
+    <h1>星座運勢</h1>
+    <p>選個星座，看看今天或這週可以留意什麼。</p>
+  </div>
+  <div class="layout">
+    <section class="picker" aria-labelledby="choose-title">
+      <h2 id="choose-title">選星座</h2>
+      <div id="signs" role="group" aria-labelledby="choose-title"></div>
+      <noscript>請開啟 JavaScript 後使用星座運勢。</noscript>
+    </section>
+    <section class="reading" aria-labelledby="reading-title" id="reading">
+      <div class="reading-head">
+        <span aria-hidden="true" id="sigil">✧</span>
+        <div><p class="kicker">星座提醒</p><h2 id="reading-title">先選一個星座</h2></div>
+      </div>
+      <div id="controls" hidden>
+        <div class="options" role="group" aria-label="時間">
+          <button type="button" data-period="today" aria-pressed="true">今日</button>
+          <button type="button" data-period="week" aria-pressed="false">本週</button>
+        </div>
+        <div class="options topics" role="group" aria-label="主題">
+          <button type="button" data-topic="general" aria-pressed="true">綜合</button>
+          <button type="button" data-topic="love" aria-pressed="false">感情</button>
+          <button type="button" data-topic="work" aria-pressed="false">工作</button>
+        </div>
+      </div>
+      <div class="reading-result" aria-live="polite" aria-atomic="true">
+        <p class="kicker" id="mode" hidden></p>
+        <p id="reading-text">不用填生日，選好就能看。</p>
+      </div>
+      <p class="note">內容是依星座撰寫的生活提示，不推算星盤，也不預測結果。</p>
+    </section>
+  </div>
+</main>
+<script type="module" src="./zodiac.mjs"></script>
+</body>
+</html>

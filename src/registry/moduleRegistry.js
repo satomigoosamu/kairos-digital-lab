@@ -15,10 +15,10 @@ export const NAVIGATION = Object.freeze([
   ['ai', 'AI 工具'], ['focus', '番茄鐘'],
 ].map(([id, label]) => Object.freeze({ id, label })));
 
-const define = (id, label, categoryId, domain, toolId, sourceTaskIds, lifecycle, storage) => Object.freeze({
+const define = (id, label, categoryId, domain, toolId, sourceTaskIds, lifecycle, storage, staticPage) => Object.freeze({
   id, label, categoryId, surface: domain === 'support' ? 'global-support' : 'workspace',
   legacyEntry: Object.freeze({ domain, toolId }), sourceTaskIds: Object.freeze(sourceTaskIds),
-  lifecycle, status: 'implemented', access: 'free', storage: Object.freeze(storage),
+  ...(staticPage ? { staticPage } : {}), lifecycle, status: 'implemented', access: 'free', storage: Object.freeze(storage),
 });
 export const MODULES = Object.freeze([
   define('study', '題庫練習室', 'learning', 'study', null, [], 'active-only', [
@@ -36,6 +36,7 @@ export const MODULES = Object.freeze([
   define('ai-question-bank', '題庫指令', 'ai-productivity', 'ai', 'question-bank', [], 'active-only', []),
   define('g17-focus', '番茄鐘', 'productivity', 'focus', null, ['G17'], 'keep-mounted', []),
   define('tarot', '免費塔羅', 'fortune', 'catalog', 'tarot', ['KDL-TAROT-001'], 'active-only', []),
+  define('zodiac', '星座運勢', 'fortune', 'catalog', 'zodiac', ['KDL-ZODIAC-001'], 'active-only', [], '/zodiac/'),
   define('text-lab', '文字整理與比對', 'documents', 'catalog', 'text', ['KDL-TEXT-001'], 'active-only', []),
   define('organizer', '記事本與日曆', 'administration', 'catalog', 'organizer', ['KDL-ORGANIZER-001'], 'active-only', [
     Object.freeze({ kind: 'localStorage', key: 'kdl.organizer.v1', version: 1, backup: false }),
@@ -63,6 +64,7 @@ export function validateRegistry(modules = MODULES, categories = CATEGORIES) {
     if (!m.label || m.status !== 'implemented' || m.access !== 'free') throw new Error(`Invalid module metadata: ${m.id}`);
     if (!['workspace', 'global-support'].includes(m.surface) || (m.surface === 'workspace' ? !categoryIds.has(m.categoryId) : m.categoryId !== null)) throw new Error(`Invalid category: ${m.id}`);
     if (!m.legacyEntry || !(m.surface === 'workspace' ? (NAVIGATION.some(n => n.id === m.legacyEntry.domain) || (m.legacyEntry.domain === 'catalog' && typeof m.legacyEntry.toolId === 'string' && m.legacyEntry.toolId.length > 0)) : m.legacyEntry.domain === 'support')) throw new Error(`Invalid entry: ${m.id}`);
+    if (m.staticPage !== undefined && (m.legacyEntry.domain !== 'catalog' || m.staticPage !== '/'+m.id+'/')) throw new Error(`Invalid static module: ${m.id}`);
     const entry = JSON.stringify([m.legacyEntry.domain, m.legacyEntry.toolId]);
     if (entries.has(entry)) throw new Error(`Duplicate entry: ${m.id}`);
     entries.add(entry);
